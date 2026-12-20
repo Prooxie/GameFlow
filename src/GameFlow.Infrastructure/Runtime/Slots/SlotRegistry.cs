@@ -23,6 +23,15 @@ public sealed class SlotRegistry
     /// <summary>Maximum number of slots (mirrors MaxPads ceiling).</summary>
     public const int MaxSlots = 16;
 
+    public System.Collections.Concurrent.ConcurrentDictionary<string, PadLink> Links { get; } = new();
+
+    public void Disconnect(string id)
+    {
+        if (Links.TryRemove(id, out var link)) link.Dispose();
+    }
+
+    public void SetSharing(string id, SharingMode mode) => Mutate(id, s => s.Sharing = mode);
+
     private readonly ILogger<SlotRegistry> logger;
     private readonly Lock gate = new();
     private List<ControllerSlot> slots = [];
@@ -197,14 +206,18 @@ public sealed class SlotRegistry
 
         if (removed)
         {
+            Disconnect(id);
             Raise();
         }
         return removed;
     }
 
     /// <summary>Enables or disables a slot.</summary>
-    public void SetEnabled(string id, bool enabled) =>
+    public void SetEnabled(string id, bool enabled)
+    {
+        if (!enabled) Disconnect(id);
         Mutate(id, s => s.Enabled = enabled);
+    }
 
     /// <summary>Renames a slot.</summary>
     public void Rename(string id, string name) =>

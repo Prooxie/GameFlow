@@ -36,6 +36,58 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
 {
     /// <summary>A button change reaches controller artwork without waiting for another polling timer.</summary>
     [Fact]
+    public Task SharedPlaySettingsRoundTrip() => Run(async services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        if (Environment.GetEnvironmentVariable("GAMEFLOW_SCREENSHOTS") != null) ThemeBootstrap.EnsureBundledThemesInstalled();
+        var model = services.GetRequiredService<ShellViewModel>();
+        var panel = model.SlotsPanel;
+        panel.SelectedSlot = panel.Slots.Single(row => row.Id == slot.Id);
+        panel.SharingIndex = 1;
+        Assert.Equal(SharingMode.Revote, registry.GetSlot(slot.Id)!.Sharing);
+        if (Environment.GetEnvironmentVariable("GAMEFLOW_SCREENSHOTS") is not { } folder) return;
+        await model.InitializeAsync();
+        services.GetRequiredService<ILocalizationService>().SetCulture("en");
+        registry.Rename(slot.Id, "Co-op");
+        services.GetRequiredService<InputDeviceCatalog>().ReplaceDevices("test", [Pad("DualSense") with { VendorId = 0x054c, ProductId = 0x0ce6 }, Pad("Xbox Wireless Controller")]);
+        registry.AssignDevice(slot.Id, "DualSense");
+        registry.AssignDevice(slot.Id, "Xbox Wireless Controller");
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = model;
+        window.Show();
+        window.Width = 1440;
+        window.Height = 900;
+        async Task Capture(string name)
+        {
+            await Task.Delay(350);
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            using var frame = window.CaptureRenderedFrame()!;
+            frame.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+        }
+        try
+        {
+            var sample = new ControllerSnapshot { DeviceName = "DualSense", VendorId = 0x054c, ProductId = 0x0ce6 };
+            services.GetRequiredService<SlotSnapshotStore>().Update(slot.Id, sample, sample);
+            await model.RefreshRuntimeAsync();
+            await Capture("dashboard");
+            model.OuterNavSelectedIndex = 1;
+            model.MappingEditor.AddRuleCommand.Execute(null);
+            await Capture("mapping-editor");
+            model.OuterNavSelectedIndex = 2;
+            model.DevicesPanel.SelectedDevice = model.DevicesPanel.Devices.First();
+            await Capture("devices");
+            model.DevicesSubTabIndex = 1;
+            await Task.Delay(200);
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().Single(t => t.DataContext == panel);
+            tabs.SelectedIndex = tabs.ItemCount - 1;
+            await Capture("shared-play");
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task ControllerArtworkUpdatesOnTheNextDisplayFrame() => Run(_ =>
     {
         var model = new ControllerVisualStateViewModel(_ => { }) { ThemeRegistry = new ThemeRegistry() };

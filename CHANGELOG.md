@@ -5,6 +5,23 @@ The heading must match the Git tag exactly.
 Older releases retain their `v` prefix.
 The release workflow uses the matching section as its release notes.
 
+## 1.3.0
+
+### Shared play and remote controllers
+
+- Open Devices → Virtual controllers → Shared play to combine gamepads locally or invite a remote player. Host separate slots on different TCP ports for independent players.
+- Keep the existing Anarchy behavior or choose Democracy. Resolve ties by voting again or picking a stable random winner per control.
+- Connect GameFlow peers over TLS with a private session code. Stale input expires and disconnected players leave the vote. Only invite trusted players because host mappings apply.
+- Refresh the screenshots, setup guide, website and eight UI translations. Remove unused tab labels and an obsolete preview.
+
+### Before you play
+
+Both computers need GameFlow 1.3.0 and a reachable TCP connection. A private VPN works across networks. Share the game screen separately. This feature sends controller input to one host and does not tunnel LAN game traffic.
+
+[Setup and troubleshooting](https://github.com/Prooxie/GameFlow/blob/1.3.0/README.md#share-a-controller-or-play-remotely)
+
+Automated tests cover voting and loopback connections. Internet latency, physical controllers and in-game output across two machines were not verified. macOS virtual gamepad output remains experimental and requires Apple-approved signing.
+
 ## 1.2.0
 
 GameFlow 1.2.0 ships Windows as one portable executable, adds optional HidHide installation, moves to the HIDMaestro 2.1.0 SDK, and makes rules edited on a virtual controller take effect.

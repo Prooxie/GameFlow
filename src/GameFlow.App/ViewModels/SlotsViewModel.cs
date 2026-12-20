@@ -13,6 +13,14 @@ namespace GameFlow.App.ViewModels;
 public sealed class SlotRowViewModel : ViewModelBase
 {
     private ControllerSlot? currentSlot;
+    private int guestCount;
+
+    public void SetGuestCount(int count)
+    {
+        if (guestCount == count) return;
+        guestCount = count;
+        if (currentSlot != null) Apply(currentSlot, currentDevices);
+    }
     private IReadOnlyList<InputDeviceInfo>? currentDevices;
 
     public SlotRowViewModel(ControllerSlot slot, IReadOnlyList<InputDeviceInfo>? devices = null)
@@ -86,6 +94,12 @@ public sealed class SlotRowViewModel : ViewModelBase
                         ? connected[0].DisplayName
                         : $"{connected[0].DisplayName} +{connected.Length - 1}";
 
+        if (guestCount > 0)
+        {
+            var guests = UiTextResources.Format("UiGuests", guestCount);
+            DeviceSummary = connected.Length == 0 ? guests : $"{DeviceSummary} · {guests}";
+        }
+
         ProfileSummary = slot.ProfileIds.Count switch
         {
             0 => UiTextResources.Get("UiPassThroughMapping"),
@@ -97,6 +111,8 @@ public sealed class SlotRowViewModel : ViewModelBase
             ? (UiTextResources.Get("UiDisabled"), "#64748B")
             : slot.OutputTemplate.DemoPreview
                 ? (UiTextResources.Get("UiDemo"), "#38BDF8")
+                : guestCount > 0
+                    ? (UiTextResources.Get("UiREADY"), "#4ADE80")
                 : slot.InputDeviceIds.Count == 0
                     ? (UiTextResources.Get("UiNeedsInput"), "#F59E0B")
                     : connected.Length == 0
@@ -247,6 +263,9 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
         newSlotKind = OutputKindOptions[0];
 
         CreateSlotCommand = new RelayCommand(CreateSlot, () => registry.CanCreate);
+        HostCommand = new RelayCommand(() => StartLink(true));
+        JoinCommand = new RelayCommand(() => StartLink(false));
+        StopLinkCommand = new RelayCommand(StopLink);
         DuplicateSlotCommand = new RelayCommand(DuplicateSlot, () => SelectedSlot is not null && registry.CanCreate);
         SaveSlotCommand = new RelayCommand(SaveSlot, () => SelectedSlot is not null);
         DeleteSlotCommand = new RelayCommand(DeleteSlot, () => SelectedSlot is not null);
@@ -320,7 +339,6 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     }
 
     public string TouchpadTabHeader => Loc("DevicesTouchpadTab", "Touchpad");
-    public string SlotSettingsTabHeader => Loc("DevicesSlotSetupTab", "Devices & profiles");
 
     /// <summary>
     /// Shown in place of the slot detail pane while no slot is selected.
@@ -385,12 +403,94 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
             if (SetProperty(ref selectedSlot, value))
             {
                 LoadDetail();
+                ShowLink();
                 OnPropertyChanged(nameof(HasSelectedSlot));
                 (DeleteSlotCommand as RelayCommand)?.NotifyCanExecuteChanged();
                 (DuplicateSlotCommand as RelayCommand)?.NotifyCanExecuteChanged();
                 (SaveSlotCommand as RelayCommand)?.NotifyCanExecuteChanged();
                 (AddProfileCommand as RelayCommand)?.NotifyCanExecuteChanged();
             }
+        }
+    }
+
+    public ICommand HostCommand { get; }
+    public ICommand JoinCommand { get; }
+    public ICommand StopLinkCommand { get; }
+    private int sharingIndex;
+    public int SharingIndex
+    {
+        get => sharingIndex;
+        set
+        {
+            if (value is >= 0 and <= 2 && SetProperty(ref sharingIndex, value) &&
+                !loadingDetail && SelectedSlot is { } row)
+                registry.SetSharing(row.Id, (SharingMode)value);
+        }
+    }
+
+    private string address = "", port = "47820", invite = "", linkStatus = "";
+    private bool linked;
+    public string Address { get => address; set => SetProperty(ref address, value); }
+    public string Port { get => port; set => SetProperty(ref port, value); }
+    public string Invite { get => invite; set => SetProperty(ref invite, value); }
+    public string LinkStatus { get => linkStatus; private set => SetProperty(ref linkStatus, value); }
+    public bool Linked { get => linked; private set => SetProperty(ref linked, value); }
+
+    private void ShowLink()
+    {
+        PadLink? link = null;
+        if (SelectedSlot is { } row) registry.Links.TryGetValue(row.Id, out link);
+        Linked = link != null;
+        Invite = link?.Invite ?? "";
+        Port = (link?.Port ?? 47820).ToString();
+        Address = "";
+        UpdateStatus(link);
+    }
+
+    private void UpdateStatus(PadLink? link)
+    {
+        LinkStatus = link switch
+        {
+            null => "",
+            { Failed: true } => UiTextResources.Get("UiLinkError"),
+            { Invite.Length: > 0 } => UiTextResources.Format("UiGuests", link.GuestCount),
+            _ => UiTextResources.Get(link.Connected ? "UiLinkConnected" : "UiLinkConnecting"),
+        };
+    }
+
+    private void StopLink()
+    {
+        if (SelectedSlot is { } row) registry.Disconnect(row.Id);
+        ShowLink();
+    }
+
+    private void StartLink(bool host)
+    {
+        if (SelectedSlot is not { } row || Linked) return;
+        try
+        {
+            if (!int.TryParse(Port, out int number) || number is < 1024 or > 65535)
+                throw new FormatException();
+            var link = host ? PadLink.Host(number) : PadLink.Join(Address.Trim(), number, Invite.Trim());
+            if (!registry.Links.TryAdd(row.Id, link)) { link.Dispose(); return; }
+            ShowLink();
+            DispatcherTimer.Run(() =>
+            {
+                bool active = registry.Links.TryGetValue(row.Id, out var current) && current == link;
+                row.SetGuestCount(active ? link.GuestCount : 0);
+                if (SelectedSlot?.Id == row.Id)
+                {
+                    RaiseSelectedSlotSummary();
+                    if (active) UpdateStatus(link);
+                    else ShowLink();
+                }
+                return active;
+            }, TimeSpan.FromMilliseconds(500));
+        }
+        catch (Exception ex) when (ex is FormatException or System.Net.Sockets.SocketException
+            or System.Security.Cryptography.CryptographicException or ArgumentException)
+        {
+            LinkStatus = UiTextResources.Get("UiLinkError");
         }
     }
 
@@ -403,18 +503,10 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     public string SelectedSlotOutput => SelectedSlot?.KindLabel ?? string.Empty;
     public string SelectedSlotInput => SelectedSlot?.DeviceSummary ?? string.Empty;
     public string SelectedSlotProfiles => SelectedSlot?.ProfileSummary ?? string.Empty;
-    public string PreviewTabHeader => Loc("DevicesSlotPreviewTab", "Preview");
-    public string OutputTabHeader => Loc("DevicesSlotOutputTab", "Output");
-    public string MappingsTabHeader => Loc("DevicesSlotMappingsTab", "Mappings");
 
     /// <summary>
     /// Header for the merged preview / assignment / mapping page.
     /// </summary>
-    /// <remarks>
-    /// Replaces three sibling tabs that all described the same controller.
-    /// The remaining headers stay defined because the strings are still
-    /// used as section titles inside it.
-    /// </remarks>
     public string SetupTabHeader => UiTextResources.Get("UiController");
 
     private string slotName = string.Empty;
@@ -742,6 +834,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
 
             SlotName = slot.Name;
             SlotEnabled = slot.Enabled;
+            SharingIndex = (int)slot.Sharing;
 
             var slotId = slot.Id;
             TemplateEditor.LoadTemplate(slot.OutputTemplate, t => registry.UpdateTemplate(slotId, t));
@@ -849,6 +942,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName == nameof(DeviceTemplateEditorViewModel.DemoPreview) && TemplateEditor.DemoPreview)
         {
+            StopLink();
             ClearAssignedDevicesForSelectedSlot();
         }
     }
@@ -866,11 +960,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SlotSaveLabel));
         OnPropertyChanged(nameof(SlotDeleteLabel));
         OnPropertyChanged(nameof(TouchpadTabHeader));
-        OnPropertyChanged(nameof(SlotSettingsTabHeader));
         OnPropertyChanged(nameof(NoSlotSelectedLabel));
-        OnPropertyChanged(nameof(PreviewTabHeader));
-        OnPropertyChanged(nameof(OutputTabHeader));
-        OnPropertyChanged(nameof(MappingsTabHeader));
         OnPropertyChanged(nameof(SetupTabHeader));
     }
 
@@ -881,6 +971,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
             return;
         }
         disposed = true;
+        foreach (var id in registry.Links.Keys) registry.Disconnect(id);
         registry.SlotsChanged -= OnSlotsChanged;
         catalog.Updated -= OnCatalogUpdated;
         localization.CultureChanged -= OnCultureChanged;

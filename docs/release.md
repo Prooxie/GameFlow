@@ -1,6 +1,6 @@
 # Release maintenance
 
-Version 1.2.0 uses the numeric Git tag `1.2.0`.
+Version 1.3.0 uses the numeric Git tag `1.3.0`.
 The CI workflow also accepts older tags with a `v` prefix.
 The tag must point to the confirmed release commit on `master`.
 
@@ -30,6 +30,12 @@ Read [the browser commands](../README.md#build-and-test).
 Record unavailable platform and hardware checks in the release notes.
 A passing build does not prove hardware behavior.
 
+## Shared play checks
+
+Run the loopback tests on each platform. For a manual test, use two computers on a private network. Confirm independent seats, a shared seat with opposing directions, both tie policies and release on abrupt disconnect. Test the actual virtual driver in a game. Record untested combinations.
+
+To refresh the four application screenshots, set GAMEFLOW_SCREENSHOTS to an existing absolute output folder and run the SharedPlaySettingsRoundTrip UI test. Inspect the captures before copying them into docs/images.
+
 ## Build local release archives
 
 Use PowerShell 7.3 or later.
@@ -39,7 +45,7 @@ The script reads the version from `Directory.Build.props`.
 pwsh ./scripts/Publish-Release.ps1
 ```
 
-The default output is `artifacts/releases/1.2.0`.
+The default output is `artifacts/releases/1.3.0`.
 The script creates four self-contained archives and four SHA-256 files.
 It refuses to reuse a populated publish directory.
 Select another `-OutputDirectory` for another validation run.
@@ -118,7 +124,7 @@ The maintainer pushes them when ready.
 
 ```powershell
 git push origin master
-git push origin 1.2.0
+git push origin 1.3.0
 ```
 
 The tag starts the release workflow.

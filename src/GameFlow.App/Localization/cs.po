@@ -1247,17 +1247,9 @@ msgstr "Fajfka"
 msgid "TouchButtonNone"
 msgstr "— žádné —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Zařízení a profily"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Náhled"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Výstup"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Mapování"
 
 msgid "RuleKindButtonRemapLabel"
 msgstr "Přemapování tlačítka"
@@ -3007,3 +2999,54 @@ msgstr "Skrýt fyzické ovladače před hrami pomocí HidHide (pokud chybí, nai
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Instaluji HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Společné hraní"
+
+msgid "UiAnarchy"
+msgstr "Anarchie"
+
+msgid "UiRevote"
+msgstr "Demokracie · Nové hlasování"
+
+msgid "UiRandomTie"
+msgstr "Demokracie · Náhodný výběr při shodě"
+
+msgid "UiVoteHint"
+msgstr "Přiřaďte více ovladačů. Anarchie sloučí vstupy. Demokracie hlasuje pro každý prvek zvlášť. Při novém hlasování zůstane nerozhodnutý prvek neutrální."
+
+msgid "UiRemotePlay"
+msgstr "Vzdálené ovladače"
+
+msgid "UiRemoteHint"
+msgstr "Spusťte mapování a vypněte ukázku. Vytvořte relaci a soukromě sdílejte adresu, port TCP a kód, nebo je zadejte pro připojení. Jen pro důvěryhodné hráče. Bez videa."
+
+msgid "UiHostAddress"
+msgstr "Adresa hostitele"
+
+msgid "UiInvite"
+msgstr "Soukromý kód pozvánky"
+
+msgid "UiStartHost"
+msgstr "Hostovat"
+
+msgid "UiJoinHost"
+msgstr "Připojit"
+
+msgid "UiStopLink"
+msgstr "Odpojit"
+
+msgid "UiLinkError"
+msgstr "Zkontrolujte adresu, port a kód a zkuste to znovu."
+
+msgid "UiGuests"
+msgstr "Hosté: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Připojeno"
+
+msgid "UiLinkConnecting"
+msgstr "Připojování…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

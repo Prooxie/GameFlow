@@ -1235,17 +1235,9 @@ msgstr "Галочка"
 msgid "TouchButtonNone"
 msgstr "— нет —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Устройства и профили"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Предпросмотр"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Вывод"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Сопоставления"
 
 msgid "SidebarWalkthrough"
 msgstr "Мастер настройки"
@@ -3007,3 +2999,54 @@ msgstr "Скрывать физические контроллеры от игр
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Установка HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Совместная игра"
+
+msgid "UiAnarchy"
+msgstr "Анархия"
+
+msgid "UiRevote"
+msgstr "Демократия · Переголосовать"
+
+msgid "UiRandomTie"
+msgstr "Демократия · Случайный выбор при ничьей"
+
+msgid "UiVoteHint"
+msgstr "Назначьте несколько геймпадов. Анархия объединяет ввод. Демократия голосует по каждому элементу. При переголосовании спорный элемент остаётся нейтральным."
+
+msgid "UiRemotePlay"
+msgstr "Удалённые геймпады"
+
+msgid "UiRemoteHint"
+msgstr "Включите переназначение и отключите демо. Создайте сеанс и лично передайте адрес, порт TCP и код или введите их для подключения. Только для доверенных игроков. Без видео."
+
+msgid "UiHostAddress"
+msgstr "Адрес хоста"
+
+msgid "UiInvite"
+msgstr "Личный код приглашения"
+
+msgid "UiStartHost"
+msgstr "Создать сеанс"
+
+msgid "UiJoinHost"
+msgstr "Присоединиться"
+
+msgid "UiStopLink"
+msgstr "Отключиться"
+
+msgid "UiLinkError"
+msgstr "Проверьте адрес, порт и код и повторите попытку."
+
+msgid "UiGuests"
+msgstr "Гости: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Подключено"
+
+msgid "UiLinkConnecting"
+msgstr "Подключение…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

@@ -406,6 +406,9 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
     /// handle (opened on first use). Returns an empty snapshot if the
     /// device isn't present or can't be opened.
     /// </summary>
+    public bool IsConnected(string deviceId) =>
+        inputDeviceCatalog.TryGetById(deviceId, out var info) && info is { IsConnected: true };
+
     public ControllerSnapshot ReadDevice(string deviceId)
     {
         if (disposed || string.IsNullOrWhiteSpace(deviceId))

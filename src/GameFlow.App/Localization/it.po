@@ -1235,17 +1235,9 @@ msgstr "Segno di spunta"
 msgid "TouchButtonNone"
 msgstr "— nessuno —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Dispositivi e profili"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Anteprima"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Uscita"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Mappature"
 
 msgid "SidebarWalkthrough"
 msgstr "Guida alla configurazione"
@@ -3007,3 +2999,54 @@ msgstr "Nascondi i controller fisici ai giochi con HidHide (viene installato se 
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Installazione di HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Gioco condiviso"
+
+msgid "UiAnarchy"
+msgstr "Anarchia"
+
+msgid "UiRevote"
+msgstr "Democrazia · Nuovo voto"
+
+msgid "UiRandomTie"
+msgstr "Democrazia · Spareggio casuale"
+
+msgid "UiVoteHint"
+msgstr "Assegna più controller. Anarchia combina gli input. Democrazia vota per comando. Con un nuovo voto il comando in parità resta neutro."
+
+msgid "UiRemotePlay"
+msgstr "Controller remoti"
+
+msgid "UiRemoteHint"
+msgstr "Avvia la mappatura e disattiva la demo. Ospita e condividi in privato indirizzo, porta TCP e codice o inseriscili per partecipare. Solo giocatori fidati. Senza video."
+
+msgid "UiHostAddress"
+msgstr "Indirizzo host"
+
+msgid "UiInvite"
+msgstr "Codice invito privato"
+
+msgid "UiStartHost"
+msgstr "Ospita"
+
+msgid "UiJoinHost"
+msgstr "Partecipa"
+
+msgid "UiStopLink"
+msgstr "Disconnetti"
+
+msgid "UiLinkError"
+msgstr "Verifica indirizzo, porta e codice e riprova."
+
+msgid "UiGuests"
+msgstr "Ospiti: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Connesso"
+
+msgid "UiLinkConnecting"
+msgstr "Connessione…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

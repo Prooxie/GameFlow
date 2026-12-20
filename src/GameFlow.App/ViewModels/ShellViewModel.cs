@@ -3040,6 +3040,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         localizationService.CultureChanged -= OnCultureChanged;
         profileSession.Changed -= OnProfileChanged;
         MappingEditor.RulesChanged -= OnMappingRulesChanged;
+        SlotsPanel.Dispose();
         MappingEditor.Dispose();
         DevicesPanel.InputMappingRequested -= OnInputMappingRequested;
         DevicesPanel.Dispose();

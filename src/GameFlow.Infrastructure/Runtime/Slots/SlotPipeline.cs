@@ -30,6 +30,9 @@ public sealed class SlotPipeline : IAsyncDisposable
         this.outputSink = outputSink;
     }
 
+    public PadVote Vote { get; } = new();
+    public SharingMode Sharing { get; init; }
+
     public string SlotId { get; }
 
     /// <summary>Catalog ids of this slot's assigned input devices.</summary>

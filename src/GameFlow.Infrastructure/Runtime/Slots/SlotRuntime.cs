@@ -204,7 +204,7 @@ public sealed class SlotRuntime : IAsyncDisposable
                 }
 
                 pipelines.Add(new SlotPipeline(slot.Id, slot.InputDeviceIds, slot.OutputTemplate, pipeline, sink,
-                    ownsOutputSink: false));
+                    ownsOutputSink: false) { Sharing = slot.Sharing });
             }
             catch (Exception exception)
             {
@@ -392,6 +392,7 @@ public sealed class SlotRuntime : IAsyncDisposable
             try
             {
                 var deviceIds = pipeline.InputDeviceIds;
+                registry.Links.TryGetValue(pipeline.SlotId, out var link);
                 ControllerSnapshot snapshot;
                 if (pipeline.Template.DemoPreview)
                 {
@@ -407,14 +408,14 @@ public sealed class SlotRuntime : IAsyncDisposable
                             demoClock.Elapsed.TotalSeconds, "Demo preview") with
                         { Timestamp = now });
                 }
-                else if (deviceIds.Count == 0)
+                else if (deviceIds.Count == 0 && link is null)
                 {
                     snapshot = ApplyDeviceSettings(
                         pipeline.SlotId,
                         DeviceSettingsStore.SlotDefaultsDeviceId,
                         ControllerSnapshot.Empty("No device assigned") with { Timestamp = now });
                 }
-                else if (deviceIds.Count == 1)
+                else if (deviceIds.Count == 1 && link is null)
                 {
                     snapshot = ApplyDeviceSettings(pipeline.SlotId, deviceIds[0], input.ReadDevice(deviceIds[0]));
                 }
@@ -428,11 +429,16 @@ public sealed class SlotRuntime : IAsyncDisposable
                         // the combined result, which is wrong whenever the
                         // devices are tuned differently — and the whole
                         // point of per-device settings is that they can be.
-                        snaps.Add(ApplyDeviceSettings(pipeline.SlotId, id, input.ReadDevice(id)));
+                        var pad = input.ReadDevice(id);
+                        if ((pipeline.Sharing == SharingMode.Anarchy && link is null) || input.IsConnected(id))
+                            snaps.Add(ApplyDeviceSettings(pipeline.SlotId, id, pad));
                     }
-                    snapshot = ControllerSnapshotMerger.Merge("Merged", snaps) with { Timestamp = now };
+                    link?.AppendGuests(snaps);
+                    snapshot = pipeline.Vote.Resolve(snaps, pipeline.Sharing) with { Timestamp = now };
                 }
 
+                if (link is { Invite.Length: 0 })
+                    link.Publish(!pipeline.Template.DemoPreview && deviceIds.Any(input.IsConnected) ? snapshot : null);
                 var result = await pipeline.ProcessAsync(snapshot, now, cancellationToken);
                 mouseOutputWriter.MoveRelative(result.MouseDeltaX, result.MouseDeltaY);
                 snapshotStore.Update(pipeline.SlotId, snapshot, result.VirtualSnapshot);

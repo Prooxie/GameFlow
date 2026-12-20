@@ -1247,17 +1247,9 @@ msgstr "Checkmark"
 msgid "TouchButtonNone"
 msgstr "— none —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Devices & profiles"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Preview"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Output"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Mappings"
 
 msgid "RuleKindButtonRemapLabel"
 msgstr "Button Remap"
@@ -3007,3 +2999,54 @@ msgstr "Hide physical controllers from games with HidHide (installs it if missin
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Installing HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Shared play"
+
+msgid "UiAnarchy"
+msgstr "Anarchy"
+
+msgid "UiRevote"
+msgstr "Democracy · Vote again"
+
+msgid "UiRandomTie"
+msgstr "Democracy · Random tie-break"
+
+msgid "UiVoteHint"
+msgstr "Assign several pads to this controller. Anarchy combines inputs. Democracy votes on each control. A new vote leaves a tied control neutral."
+
+msgid "UiRemotePlay"
+msgstr "Remote controllers"
+
+msgid "UiRemoteHint"
+msgstr "Start mapping and turn off demo mode. Host a session and privately share your address, TCP port and code, or enter them to join. Trusted players only. Input only, no video."
+
+msgid "UiHostAddress"
+msgstr "Host address"
+
+msgid "UiInvite"
+msgstr "Private invite code"
+
+msgid "UiStartHost"
+msgstr "Host"
+
+msgid "UiJoinHost"
+msgstr "Join"
+
+msgid "UiStopLink"
+msgstr "Disconnect"
+
+msgid "UiLinkError"
+msgstr "Check the address, port and code, then retry."
+
+msgid "UiGuests"
+msgstr "Guests: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Connected"
+
+msgid "UiLinkConnecting"
+msgstr "Connecting…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

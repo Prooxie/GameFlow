@@ -1235,17 +1235,9 @@ msgstr "Ptaszek"
 msgid "TouchButtonNone"
 msgstr "— brak —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Urządzenia i profile"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Podgląd"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Wyjście"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Mapowania"
 
 msgid "SidebarWalkthrough"
 msgstr "Przewodnik konfiguracji"
@@ -3007,3 +2999,54 @@ msgstr "Ukryj fizyczne kontrolery przed grami za pomocą HidHide (zostanie zains
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Instalowanie HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Wspólna gra"
+
+msgid "UiAnarchy"
+msgstr "Anarchia"
+
+msgid "UiRevote"
+msgstr "Demokracja · Ponów głosowanie"
+
+msgid "UiRandomTie"
+msgstr "Demokracja · Losowanie przy remisie"
+
+msgid "UiVoteHint"
+msgstr "Przypisz kilka padów. Anarchia łączy sygnały. Demokracja głosuje osobno dla każdego elementu. Przy ponownym głosowaniu remis oznacza pozycję neutralną."
+
+msgid "UiRemotePlay"
+msgstr "Zdalne kontrolery"
+
+msgid "UiRemoteHint"
+msgstr "Uruchom mapowanie i wyłącz demo. Utwórz sesję i prywatnie udostępnij adres, port TCP i kod lub wpisz je, aby dołączyć. Tylko zaufani gracze. Bez obrazu."
+
+msgid "UiHostAddress"
+msgstr "Adres hosta"
+
+msgid "UiInvite"
+msgstr "Prywatny kod zaproszenia"
+
+msgid "UiStartHost"
+msgstr "Utwórz sesję"
+
+msgid "UiJoinHost"
+msgstr "Dołącz"
+
+msgid "UiStopLink"
+msgstr "Rozłącz"
+
+msgid "UiLinkError"
+msgstr "Sprawdź adres, port i kod i spróbuj ponownie."
+
+msgid "UiGuests"
+msgstr "Goście: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Połączono"
+
+msgid "UiLinkConnecting"
+msgstr "Łączenie…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

@@ -20,6 +20,8 @@ public interface IMultiDeviceInputSource
     /// snapshot if the device can't be opened or isn't present.
     /// </summary>
     ControllerSnapshot ReadDevice(string deviceId);
+
+    bool IsConnected(string deviceId) => true;
 }
 
 /// <summary>

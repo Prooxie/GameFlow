@@ -28,6 +28,9 @@ public sealed class ControllerSlot
     /// <summary>Human-readable name (defaults from the output kind).</summary>
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>How simultaneous gamepad inputs are combined.</summary>
+    public SharingMode Sharing { get; set; }
+
     /// <summary>When false, the runtime skips this slot entirely.</summary>
     public bool Enabled { get; set; } = true;
 
@@ -86,6 +89,7 @@ public sealed class ControllerSlot
         Index = Index,
         Name = Name,
         Enabled = Enabled,
+        Sharing = Sharing,
         InputDeviceIds = [.. InputDeviceIds],
         OutputTemplate = OutputTemplate.Clone(),
         ProfileIds = [.. ProfileIds],

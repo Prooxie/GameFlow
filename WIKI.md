@@ -2,6 +2,14 @@
 
 Deep reference for every system in GameFlow. For install/quick-start, see [README.md](README.md).
 
+## Shared play in 1.3.0
+
+Follow the [host and guest instructions](README.md#share-a-controller-or-play-remotely). Each virtual slot remembers its mode. Connections and codes are session-only. Host up to 16 connections per port. To revoke access, disconnect the host and issue a new invite.
+
+The guest sends its combined pad state before profile rules. The host votes or merges before applying its own rules. A guest with several devices contributes one pad. In Democracy, each button votes independently, each stick chooses between center and eight directions, and triggers vote at half travel. Stick magnitude below 20% counts as center. Winning directions and pressed triggers use the average strength of their supporters. Aim, motion and touch games may work better in Anarchy with local devices.
+
+If a guest connects but nothing moves, check the guest’s assigned pad, demo preview, runtime and host output driver. A connected client with no fresh input contributes no vote. If connection fails, check the address, TCP port, current code and VPN reachability. Click Disconnect before retrying.
+
 ## Contents
 
 1. [Core Concepts](#core-concepts)

@@ -1235,17 +1235,9 @@ msgstr "Marca de verificación"
 msgid "TouchButtonNone"
 msgstr "— ninguno —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Dispositivos y perfiles"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Vista previa"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Salida"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Asignaciones"
 
 msgid "SidebarWalkthrough"
 msgstr "Guía de configuración"
@@ -3007,3 +2999,54 @@ msgstr "Ocultar los mandos físicos a los juegos con HidHide (se instala si falt
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Instalando HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Juego compartido"
+
+msgid "UiAnarchy"
+msgstr "Anarquía"
+
+msgid "UiRevote"
+msgstr "Democracia · Volver a votar"
+
+msgid "UiRandomTie"
+msgstr "Democracia · Desempate al azar"
+
+msgid "UiVoteHint"
+msgstr "Asigna varios mandos. Anarquía combina entradas. Democracia vota por control. Al repetir la votación, el control empatado queda en posición neutra."
+
+msgid "UiRemotePlay"
+msgstr "Mandos remotos"
+
+msgid "UiRemoteHint"
+msgstr "Activa el mapeo y desactiva la demo. Crea una sesión y comparte en privado dirección, puerto TCP y código o introdúcelos para unirte. Solo jugadores de confianza. Sin vídeo."
+
+msgid "UiHostAddress"
+msgstr "Dirección del anfitrión"
+
+msgid "UiInvite"
+msgstr "Código de invitación privado"
+
+msgid "UiStartHost"
+msgstr "Crear sesión"
+
+msgid "UiJoinHost"
+msgstr "Unirse"
+
+msgid "UiStopLink"
+msgstr "Desconectar"
+
+msgid "UiLinkError"
+msgstr "Comprueba dirección, puerto y código e inténtalo de nuevo."
+
+msgid "UiGuests"
+msgstr "Invitados: {0}"
+
+msgid "UiLinkConnected"
+msgstr "Conectado"
+
+msgid "UiLinkConnecting"
+msgstr "Conectando…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

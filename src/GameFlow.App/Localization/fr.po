@@ -1235,17 +1235,9 @@ msgstr "Coche"
 msgid "TouchButtonNone"
 msgstr "— aucun —"
 
-msgid "DevicesSlotSetupTab"
-msgstr "Périphériques et profils"
 
-msgid "DevicesSlotPreviewTab"
-msgstr "Aperçu"
 
-msgid "DevicesSlotOutputTab"
-msgstr "Sortie"
 
-msgid "DevicesSlotMappingsTab"
-msgstr "Mappages"
 
 msgid "SidebarWalkthrough"
 msgstr "Guide de configuration"
@@ -3007,3 +2999,54 @@ msgstr "Masquer les manettes physiques aux jeux avec HidHide (installé s'il man
 
 msgid "SettingsDialogHidHideInstallingStatus"
 msgstr "Installation de HidHide…"
+
+msgid "UiSharedPlay"
+msgstr "Jeu partagé"
+
+msgid "UiAnarchy"
+msgstr "Anarchie"
+
+msgid "UiRevote"
+msgstr "Démocratie · Revoter"
+
+msgid "UiRandomTie"
+msgstr "Démocratie · Tirage au sort"
+
+msgid "UiVoteHint"
+msgstr "Associez plusieurs manettes. L’anarchie combine les entrées. La démocratie vote par commande. En cas de nouveau vote, la commande à égalité reste neutre."
+
+msgid "UiRemotePlay"
+msgstr "Manettes distantes"
+
+msgid "UiRemoteHint"
+msgstr "Activez le mappage et désactivez la démo. Hébergez et partagez en privé adresse, port TCP et code ou saisissez-les pour rejoindre. Joueurs de confiance uniquement. Sans vidéo."
+
+msgid "UiHostAddress"
+msgstr "Adresse de l’hôte"
+
+msgid "UiInvite"
+msgstr "Code privé d’invitation"
+
+msgid "UiStartHost"
+msgstr "Héberger"
+
+msgid "UiJoinHost"
+msgstr "Rejoindre"
+
+msgid "UiStopLink"
+msgstr "Déconnecter"
+
+msgid "UiLinkError"
+msgstr "Vérifiez l’adresse, le port et le code puis réessayez."
+
+msgid "UiGuests"
+msgstr "Invités : {0}"
+
+msgid "UiLinkConnected"
+msgstr "Connecté"
+
+msgid "UiLinkConnecting"
+msgstr "Connexion…"
+
+msgid "UiTcpPort"
+msgstr "TCP"

@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**v1.2.0** · Built with **.NET 10** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**v1.3.0** · Built with **.NET 10** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -143,6 +143,26 @@ The Devices page shows output failures and missing capabilities.
 
 ![Physical devices and controller calibration](docs/images/devices.png)
 
+## Share a controller or play remotely
+
+Open **Devices → Virtual controllers**, select an enabled controller and open **Shared play**. Turn off demo preview. Assign multiple local gamepads to that slot, invite remote players, or combine both.
+
+- **Anarchy** accepts any button press, the strongest stick on each side and the highest trigger values. Existing slots keep this mode.
+- **Democracy** counts one vote per connected local pad and one per sending guest for each control. Released buttons and centered sticks count. With **Vote again**, a tie stays neutral until the next clear result. With **Random tie-break**, a tied winner holds until the tie changes.
+
+![Shared play settings with democracy and remote controller controls](docs/images/shared-play.png)
+
+### Play a local multiplayer game over the internet
+
+1. **Host** runs the game and GameFlow 1.3.0. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
+2. On each host slot choose a different reachable TCP port (default 47820) and click **Host**. Privately send the host address, port and generated code to the players for that seat.
+3. **Guests** run GameFlow, assign their gamepad to an enabled slot, enter those three values under **Shared play** and click **Join**. Check the guest count and test the dashboard before starting the game.
+4. Choose **Disconnect** when finished. Hosting again generates a fresh code.
+
+Use a private VPN between computers or a reachable IPv4 address with appropriate firewall and router settings. There is no matchmaking or relay. Invite only trusted players. Guest input runs through the host’s profile, including any mouse or keyboard actions it maps. Review that profile before hosting.
+
+GameFlow transmits standard controls only. Use separate screen sharing for video and sound. This supports games that accept local controllers on one computer. It does not forward LAN discovery or link separate running copies of a LAN game.
+
 ## Map inputs
 
 Open **Profiles** to add or change mapping rules.
@@ -255,7 +275,7 @@ Read [the release guide](docs/release.md) for local packages, checksums, Git tag
 - To hide physical controllers from games, turn on the HidHide option. GameFlow installs HidHide when it is missing.
 - Remote Link and native Linux/macOS virtual gamepad output remain planned.
 
-Read the [1.2.0 release notes](CHANGELOG.md#120) for changes and verification limits.
+Read the [1.3.0 release notes](CHANGELOG.md#130) for changes and verification limits.
 
 ## License and credits
 
