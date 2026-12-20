@@ -6,6 +6,8 @@ The tag must point to the confirmed release commit on `master`.
 
 ## Validate source
 
+The 1.3.1 tag uses .NET 10. Current development uses the .NET 11 SDK in `global.json` and the runtime pinned in `Directory.Build.props`.
+
 1. Restore packages in locked mode.
 2. Build with warnings as errors.
 3. Run the complete .NET suite.

@@ -6,10 +6,10 @@
     dependencies and project-specific overrides only.
   -->
   <PropertyGroup>
-    <!-- Target framework. .NET 10 is the LTS we ship on. -->
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- Target framework. Development builds use .NET 11. -->
+    <TargetFramework>net11.0</TargetFramework>
     <!-- The SDK's bundled runtime can lag servicing releases. Ship the patched runtime. -->
-    <RuntimeFrameworkVersion>10.0.13</RuntimeFrameworkVersion>
+    <RuntimeFrameworkVersion>11.0.1</RuntimeFrameworkVersion>
 
     <!-- Modern C# defaults. -->
     <Nullable>enable</Nullable>

@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**v1.3.1** · Built with **.NET 10** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**Release 1.3.1** · Development builds use **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -47,7 +47,7 @@ They show Preview output and do not prove physical-device operation.
 
 ## Requirements
 
-Release archives include .NET 10 and SDL3 native libraries.
+The 1.3.1 archives include .NET 10 and SDL3 native libraries. Building the current source requires the .NET 11 SDK specified by `global.json`.
 Extract the complete archive before you start the application.
 Keep `themes`, `Localization`, and `appsettings.json` beside the executable.
 
