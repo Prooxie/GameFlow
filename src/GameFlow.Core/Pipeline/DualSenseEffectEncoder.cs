@@ -71,7 +71,7 @@ public static class DualSenseEffectEncoder
     /// </summary>
     private const byte PlayerLedsInstant = 0x20;
 
-    // SDL 3.4.2 uses the enhanced rumble lane for Sony pads on firmware
+    // SDL 3.4.20 uses the enhanced rumble lane for Sony pads on firmware
     // 0x0224+, for unknown Sony firmware (the Bluetooth fallback), and for
     // every DualSense Edge. All other PS5-driver devices use legacy emulation.
     public const ushort SonyVendorId = 0x054C;
@@ -125,7 +125,7 @@ public static class DualSenseEffectEncoder
         byte enable1 = 0;
         byte enable2 = 0;
 
-        // Match HIDAPI_DriverPS5_UpdateEffects in bundled SDL 3.4.2.
+        // Match HIDAPI_DriverPS5_UpdateEffects in bundled SDL 3.4.20.
         // SDL first reduces its public 16-bit magnitudes to the high byte.
         // Legacy firmware then halves that byte to match Xbox controller
         // strength; enhanced firmware uses the full byte and enable-bits-3.
@@ -190,7 +190,7 @@ public static class DualSenseEffectEncoder
     }
 
     /// <summary>
-    /// Mirrors SDL 3.4.2's <c>ctx-&gt;enhanced_rumble</c> decision so the
+    /// Mirrors SDL 3.4.20's <c>ctx-&gt;enhanced_rumble</c> decision so the
     /// final raw report uses the same lane and scaling as the portable call
     /// that preceded it.
     /// </summary>

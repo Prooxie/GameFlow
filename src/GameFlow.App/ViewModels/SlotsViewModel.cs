@@ -263,8 +263,8 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
         newSlotKind = OutputKindOptions[0];
 
         CreateSlotCommand = new RelayCommand(CreateSlot, () => registry.CanCreate);
-        HostCommand = new RelayCommand(() => StartLink(true));
-        JoinCommand = new RelayCommand(() => StartLink(false));
+        HostCommand = new AsyncRelayCommand(() => StartLinkAsync(true));
+        JoinCommand = new AsyncRelayCommand(() => StartLinkAsync(false));
         StopLinkCommand = new RelayCommand(StopLink);
         DuplicateSlotCommand = new RelayCommand(DuplicateSlot, () => SelectedSlot is not null && registry.CanCreate);
         SaveSlotCommand = new RelayCommand(SaveSlot, () => SelectedSlot is not null);
@@ -460,38 +460,75 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
 
     private void StopLink()
     {
-        if (SelectedSlot is { } row) registry.Disconnect(row.Id);
+        if (SelectedSlot is { } row)
+        {
+            registry.Disconnect(row.Id);
+            row.SetGuestCount(0);
+            RaiseSelectedSlotSummary();
+        }
         ShowLink();
     }
 
-    private void StartLink(bool host)
+    private bool starting;
+    public bool Starting { get => starting; private set => SetProperty(ref starting, value); }
+
+    private async Task StartLinkAsync(bool host)
     {
-        if (SelectedSlot is not { } row || Linked) return;
+        if (SelectedSlot is not { } row || Linked || Starting || !SlotEnabled || TemplateEditor.DemoPreview) return;
+        if (!int.TryParse(Port, out int number) || number is < 1024 or > 65535)
+        {
+            LinkStatus = UiTextResources.Get("UiPortMustBeBetween1024And65535");
+            return;
+        }
+        Starting = true;
+        LinkStatus = UiTextResources.Get("UiLinkConnecting");
         try
         {
-            if (!int.TryParse(Port, out int number) || number is < 1024 or > 65535)
-                throw new FormatException();
-            var link = host ? PadLink.Host(number) : PadLink.Join(Address.Trim(), number, Invite.Trim());
-            if (!registry.Links.TryAdd(row.Id, link)) { link.Dispose(); return; }
-            ShowLink();
+            // Keep certificate generation off the UI thread. Selection can change while waiting.
+            var link = host ? await Task.Run(() => PadLink.Host(number))
+                            : PadLink.Join(Address?.Trim() ?? "", number, Invite?.Trim() ?? "");
+            if (disposed || SelectedSlot != row || registry.GetSlot(row.Id) is not
+                { Enabled: true, OutputTemplate.DemoPreview: false } || !registry.Links.TryAdd(row.Id, link))
+            {
+                link.Dispose();
+                if (SelectedSlot == row && !disposed) ShowLink();
+                return;
+            }
+            if (host) ShowLink();
+            else { Linked = true; UpdateStatus(link); }
             DispatcherTimer.Run(() =>
             {
-                bool active = registry.Links.TryGetValue(row.Id, out var current) && current == link;
-                row.SetGuestCount(active ? link.GuestCount : 0);
-                if (SelectedSlot?.Id == row.Id)
+                if (disposed || !registry.Links.TryGetValue(row.Id, out var current) || current != link)
+                    return false;
+                if (link.Failed)
+                {
+                    registry.Disconnect(row.Id);
+                    row.SetGuestCount(0);
+                    if (SelectedSlot == row)
+                    {
+                        if (host) ShowLink();
+                        Linked = false;
+                        UpdateStatus(link);
+                        RaiseSelectedSlotSummary();
+                    }
+                    return false;
+                }
+                row.SetGuestCount(link.GuestCount);
+                if (SelectedSlot == row)
                 {
                     RaiseSelectedSlotSummary();
-                    if (active) UpdateStatus(link);
-                    else ShowLink();
+                    UpdateStatus(link);
                 }
-                return active;
+                return true;
             }, TimeSpan.FromMilliseconds(500));
         }
         catch (Exception ex) when (ex is FormatException or System.Net.Sockets.SocketException
             or System.Security.Cryptography.CryptographicException or ArgumentException)
         {
-            LinkStatus = UiTextResources.Get("UiLinkError");
+            if (SelectedSlot == row && !disposed)
+                LinkStatus = UiTextResources.Get(host ? "UiHostFailed" : "UiLinkError");
         }
+        finally { Starting = false; }
     }
 
     public bool HasSelectedSlot => SelectedSlot is not null;
@@ -531,6 +568,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
             if (SetProperty(ref slotEnabled, value) && !loadingDetail && SelectedSlot is not null)
             {
                 registry.SetEnabled(SelectedSlot.Id, value);
+                if (!value) StopLink();
             }
         }
     }
@@ -660,6 +698,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
             var list = await profileSession.ListProfilesAsync();
             Dispatcher.UIThread.Post(() =>
             {
+                if (disposed) return;
                 AvailableProfiles.Clear();
                 foreach (var summary in list)
                 {

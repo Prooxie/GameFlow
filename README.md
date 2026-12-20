@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**v1.3.0** · Built with **.NET 10** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**v1.3.1** · Built with **.NET 10** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -154,10 +154,12 @@ Open **Devices → Virtual controllers**, select an enabled controller and open 
 
 ### Play a local multiplayer game over the internet
 
-1. **Host** runs the game and GameFlow 1.3.0. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
+1. **Host** runs the game and GameFlow 1.3.1. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
 2. On each host slot choose a different reachable TCP port (default 47820) and click **Host**. Privately send the host address, port and generated code to the players for that seat.
 3. **Guests** run GameFlow, assign their gamepad to an enabled slot, enter those three values under **Shared play** and click **Join**. Check the guest count and test the dashboard before starting the game.
 4. Choose **Disconnect** when finished. Hosting again generates a fresh code.
+
+After a gap of 300 ms or more between input frames, the host releases the guest’s controls and closes the stalled connection. Select **Join** again with the same invitation if the host is still running. A restarted host issues a new code.
 
 Use a private VPN between computers or a reachable IPv4 address with appropriate firewall and router settings. There is no matchmaking or relay. Invite only trusted players. Guest input runs through the host’s profile, including any mouse or keyboard actions it maps. Review that profile before hosting.
 
@@ -273,9 +275,9 @@ Read [the release guide](docs/release.md) for local packages, checksums, Git tag
 - macOS hardware behavior needs device tests.
 - Hosted CI checks Windows, Linux, macOS, Chromium, and Firefox.
 - To hide physical controllers from games, turn on the HidHide option. GameFlow installs HidHide when it is missing.
-- Remote Link and native Linux/macOS virtual gamepad output remain planned.
+- Linux output needs access to uinput. Native macOS output needs Apple-approved signing and remains experimental.
 
-Read the [1.3.0 release notes](CHANGELOG.md#130) for changes and verification limits.
+Read the [1.3.1 release notes](CHANGELOG.md#131) for changes and verification limits.
 
 ## License and credits
 

@@ -3049,4 +3049,13 @@ msgid "UiLinkConnecting"
 msgstr "Conectando…"
 
 msgid "UiTcpPort"
-msgstr "TCP"
+msgstr "Puerto TCP"
+
+msgid "UiHostFailed"
+msgstr "No se pudo crear la sesión. Prueba otro puerto."
+
+msgid "UiOverlayUnavailable"
+msgstr "Inicia el servidor web para obtener un enlace de OBS."
+
+msgid "UiOverlayCopied"
+msgstr "Enlace copiado. Pégalo en una fuente de navegador en OBS."

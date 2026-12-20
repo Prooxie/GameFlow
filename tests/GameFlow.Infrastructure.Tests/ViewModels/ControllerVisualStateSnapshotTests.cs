@@ -46,6 +46,28 @@ public sealed class ControllerVisualStateSnapshotTests
 
         Assert.Equal(new[] { first, second }, received);
     }
+    [Theory]
+    [InlineData("GameFlow")]
+    [InlineData("Merged")]
+    [InlineData("Democracy")]
+    public void SharedPadsWithoutHardwareIdsUseBundledArtwork(string source)
+    {
+        var vm = CreateViewModel();
+        var sample = ControllerSnapshot.Empty(source);
+        vm.Update("physical", "Physical", sample, ControllerVisualStyle.Auto);
+        string resolved = vm.StyleLabel;
+        vm.Update("physical", "Physical", sample, ControllerVisualStyle.SimpleGamepad);
+        Assert.Equal(vm.StyleLabel, resolved);
+    }
+
+    [Fact]
+    public void XboxWirelessControllerIsNotMisclassifiedAsPlayStation()
+    {
+        var vm = CreateViewModel();
+        vm.Update("physical", "Physical", ControllerSnapshot.Empty("Xbox Wireless Controller"), ControllerVisualStyle.Auto);
+        Assert.True(vm.IsXboxStyle);
+    }
+
     private static ControllerVisualStateViewModel CreateViewModel() => new(_ => { });
 
     /// <summary>

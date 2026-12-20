@@ -30,7 +30,7 @@ public sealed class PadVote
         {
             if (button == ButtonId.None) continue;
             counts.Clear();
-            foreach (var pad in pads) counts[pad.Buttons[button] ? 1 : 0]++;
+            for (int i = 0; i < pads.Count; i++) counts[pads[i].Buttons[button] ? 1 : 0]++;
             buttons[button] = Winner(counts, (int)button, mode) == 1;
         }
 
@@ -51,8 +51,9 @@ public sealed class PadVote
         Span<float> strength = stackalloc float[9];
         counts.Clear();
         strength.Clear();
-        foreach (var pad in pads)
+        for (int i = 0; i < pads.Count; i++)
         {
+            var pad = pads[i];
             var v = left ? pad.LeftStick : pad.RightStick;
             int sector = v.Magnitude < 0.2f ? 0 :
                 1 + (((int)MathF.Round(MathF.Atan2(v.Y, v.X) * 4 / MathF.PI) + 8) % 8);
@@ -71,8 +72,9 @@ public sealed class PadVote
         Span<int> counts = stackalloc int[2];
         counts.Clear();
         float sum = 0;
-        foreach (var pad in pads)
+        for (int i = 0; i < pads.Count; i++)
         {
+            var pad = pads[i];
             float value = left ? pad.LeftTrigger : pad.RightTrigger;
             if (value >= 0.5f) { counts[1]++; sum += value; }
             else counts[0]++;

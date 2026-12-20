@@ -204,7 +204,8 @@ public sealed class SlotRuntime : IAsyncDisposable
                 }
 
                 pipelines.Add(new SlotPipeline(slot.Id, slot.InputDeviceIds, slot.OutputTemplate, pipeline, sink,
-                    ownsOutputSink: false) { Sharing = slot.Sharing });
+                    ownsOutputSink: false)
+                { Sharing = slot.Sharing });
             }
             catch (Exception exception)
             {
@@ -421,24 +422,27 @@ public sealed class SlotRuntime : IAsyncDisposable
                 }
                 else
                 {
-                    var snaps = new List<ControllerSnapshot>(deviceIds.Count);
-                    foreach (var id in deviceIds)
+                    var snaps = pipeline.Inputs;
+                    snaps.Clear();
+                    for (int i = 0; i < deviceIds.Count; i++)
                     {
                         // Conditioned per device BEFORE merging. Doing it
                         // after would apply one device's deadzone/curve to
                         // the combined result, which is wrong whenever the
                         // devices are tuned differently — and the whole
                         // point of per-device settings is that they can be.
+                        var id = deviceIds[i];
                         var pad = input.ReadDevice(id);
                         if ((pipeline.Sharing == SharingMode.Anarchy && link is null) || input.IsConnected(id))
                             snaps.Add(ApplyDeviceSettings(pipeline.SlotId, id, pad));
                     }
-                    link?.AppendGuests(snaps);
+                    if (link is { Invite.Length: > 0 }) link.AppendGuests(snaps);
                     snapshot = pipeline.Vote.Resolve(snaps, pipeline.Sharing) with { Timestamp = now };
+                    if (link is { Invite.Length: 0 }) link.Publish(snaps.Count > 0 ? snapshot : null);
+                    snaps.Clear();
                 }
 
-                if (link is { Invite.Length: 0 })
-                    link.Publish(!pipeline.Template.DemoPreview && deviceIds.Any(input.IsConnected) ? snapshot : null);
+                if (pipeline.Template.DemoPreview) link?.Publish(null);
                 var result = await pipeline.ProcessAsync(snapshot, now, cancellationToken);
                 mouseOutputWriter.MoveRelative(result.MouseDeltaX, result.MouseDeltaY);
                 snapshotStore.Update(pipeline.SlotId, snapshot, result.VirtualSnapshot);

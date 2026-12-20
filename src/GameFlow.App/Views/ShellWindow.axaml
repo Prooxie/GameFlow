@@ -1756,11 +1756,13 @@
                         <StackPanel Spacing="10">
                           <TextBlock Text="{DynamicResource Ui.UiRemotePlay}" FontSize="17" FontWeight="SemiBold"/>
                           <TextBlock Text="{DynamicResource Ui.UiRemoteHint}" Classes="hint" TextWrapping="Wrap"/>
-                          <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
-                            <TextBox Text="{Binding Address}" PlaceholderText="{DynamicResource Ui.UiHostAddress}" IsEnabled="{Binding !Linked}"/>
-                            <TextBox Grid.Column="1" Text="{Binding Port}" PlaceholderText="{DynamicResource Ui.UiTcpPort}" IsEnabled="{Binding !Linked}"/>
+                          <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4" IsEnabled="{Binding !Starting}">
+                            <TextBlock Text="{DynamicResource Ui.UiHostAddress}"/>
+                            <TextBlock Grid.Column="1" Text="{DynamicResource Ui.UiTcpPort}"/>
+                            <TextBox Grid.Row="1" AutomationProperties.Name="{DynamicResource Ui.UiHostAddress}" Text="{Binding Address}" PlaceholderText="{DynamicResource Ui.UiHostAddress}" IsEnabled="{Binding !Linked}"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{DynamicResource Ui.UiTcpPort}" Text="{Binding Port}" PlaceholderText="{DynamicResource Ui.UiTcpPort}" IsEnabled="{Binding !Linked}"/>
                           </Grid>
-                          <TextBox Text="{Binding Invite}" PlaceholderText="{DynamicResource Ui.UiInvite}" IsReadOnly="{Binding Linked}"/>
+                          <TextBox AutomationProperties.Name="{DynamicResource Ui.UiInvite}" Text="{Binding Invite}" PlaceholderText="{DynamicResource Ui.UiInvite}" IsReadOnly="{Binding Linked}"/>
                           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !TemplateEditor.DemoPreview}">
                             <Button Command="{Binding HostCommand}" Content="{DynamicResource Ui.UiStartHost}" IsVisible="{Binding !Linked}" IsEnabled="{Binding SlotEnabled}"/>
                             <Button Command="{Binding JoinCommand}" Content="{DynamicResource Ui.UiJoinHost}" IsVisible="{Binding !Linked}" IsEnabled="{Binding SlotEnabled}"/>

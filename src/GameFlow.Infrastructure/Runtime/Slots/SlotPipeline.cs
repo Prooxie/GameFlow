@@ -30,6 +30,8 @@ public sealed class SlotPipeline : IAsyncDisposable
         this.outputSink = outputSink;
     }
 
+    // Owned by the serial tick loop. Reuse its capacity across frames.
+    internal List<ControllerSnapshot> Inputs { get; } = new();
     public PadVote Vote { get; } = new();
     public SharingMode Sharing { get; init; }
 

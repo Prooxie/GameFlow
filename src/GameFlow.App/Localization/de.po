@@ -3049,4 +3049,13 @@ msgid "UiLinkConnecting"
 msgstr "Verbindungsaufbau…"
 
 msgid "UiTcpPort"
-msgstr "TCP"
+msgstr "TCP-Port"
+
+msgid "UiHostFailed"
+msgstr "Hosting an diesem Port fehlgeschlagen. Anderen Port wählen."
+
+msgid "UiOverlayUnavailable"
+msgstr "Für den OBS-Link den Webserver starten."
+
+msgid "UiOverlayCopied"
+msgstr "Link kopiert. In OBS als Browserquelle einfügen."

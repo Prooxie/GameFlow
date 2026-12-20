@@ -1908,7 +1908,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
 
                 // A DualSense effect report is a whole device state, not a
                 // safe trigger delta. The FINAL write therefore repeats the
-                // current rumble (using SDL 3.4.2's firmware-specific mode)
+                // current rumble (using SDL 3.4.20's firmware-specific mode)
                 // and requested LED alongside adaptive triggers. A later
                 // portable report would clear triggers; a trigger-only final
                 // report can restore audio haptics and stop steady rumble.

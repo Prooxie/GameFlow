@@ -6,6 +6,6 @@
     "test": "node --test --test-timeout=20000 *.test.cjs"
   },
   "devDependencies": {
-    "playwright": "1.62.1"
+    "playwright": "1.66.1"
   }
 }

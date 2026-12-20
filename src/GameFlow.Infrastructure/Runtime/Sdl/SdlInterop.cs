@@ -246,7 +246,7 @@ internal static partial class SdlInterop
         uint properties, string name, [MarshalAs(UnmanagedType.I1)] bool defaultValue);
 
     // Capability keys an SDL gamepad driver sets when the pad is opened.
-    // Checked against the strings in the bundled SDL3-CS.Native 3.4.2 build
+    // Checked against the strings in the bundled SDL 3.4.20 build
     // rather than written from memory: SDL_PROP_GAMEPAD_CAP_* resolve to the
     // joystick-level names below.
 

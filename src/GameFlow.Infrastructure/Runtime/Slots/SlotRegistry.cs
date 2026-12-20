@@ -71,6 +71,7 @@ public sealed class SlotRegistry
     /// same seam <see cref="DeviceSettingsStore"/> already uses.
     /// </summary>
     private readonly string filePath;
+    private bool preserveOriginal;
 
     public SlotRegistry(ILogger<SlotRegistry> logger, string? overridePath = null)
     {
@@ -318,55 +319,80 @@ public sealed class SlotRegistry
             }
 
             var json = File.ReadAllText(filePath);
-            var loaded = JsonSerializer.Deserialize<List<ControllerSlot>>(json, ProfileJsonOptions.Default);
-            if (loaded is not null)
+            using var document = JsonDocument.Parse(json);
+            var loaded = new List<ControllerSlot>();
+            foreach (var item in document.RootElement.EnumerateArray())
             {
-                slots = loaded;
-                // Migrate the deprecated single ProfileId into ProfileIds.
-                foreach (var slot in slots)
+                try
                 {
-                    if (slot.ProfileIds.Count == 0 && !string.IsNullOrWhiteSpace(slot.ProfileId))
-                    {
-                        slot.ProfileIds = [slot.ProfileId!];
-                    }
-                    slot.ProfileId = null;
-                    // Backfill: files written before default naming existed
-                    // (or hand-edited) may carry empty names.
-                    if (string.IsNullOrWhiteSpace(slot.Name))
-                    {
-                        slot.Name = FallbackName(slot.Index);
-                    }
-                    // Backfill: slots saved before per-slot output
-                    // providers existed carry an empty OutputProvider,
-                    // meaning "silently inherit the profile's default" —
-                    // historically Preview, the confusing no-real-device
-                    // footgun this whole restriction exists to close.
-                    if (string.IsNullOrWhiteSpace(slot.OutputTemplate.OutputProvider))
-                    {
-                        slot.OutputTemplate.OutputProvider = OutputProviderPolicy.Resolve(null);
-                    }
-                    // Migration: on Windows, HIDMaestro is the ONLY
-                    // output backend this build ships — retired vigem-*
-                    // ids, the old per-slot "preview" choice, and any
-                    // unknown value all migrate forward via
-                    // OutputProviderPolicy instead of silently resolving
-                    // to nothing. Linux and macOS select their native backend.
-                    else if (OutputProviderPolicy.RequiresMigration(
-                                 slot.OutputTemplate.OutputProvider))
-                    {
-                        var migrated = OutputProviderPolicy.Resolve(slot.OutputTemplate.OutputProvider);
-                        logger.LogInformation(
-                            "Slot {SlotId} used output provider '{OldProvider}' — migrated to '{NewProvider}' " +
-                            "(the platform's sole output backend).",
-                            slot.Id, slot.OutputTemplate.OutputProvider, migrated);
-                        slot.OutputTemplate.OutputProvider = migrated;
-                    }
+                    if (item.Deserialize<ControllerSlot>(ProfileJsonOptions.Default) is { } entry)
+                        loaded.Add(entry);
                 }
-                Normalize();
+                catch (JsonException exception)
+                {
+                    logger.LogWarning(exception, "Ignoring malformed controller slot.");
+                }
             }
+            // Keep healthy slots usable when an older or edited file contains
+            // null entries, duplicate ids or missing collections. Never give one
+            // device multiple votes or create two outputs with the same id.
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            slots = loaded.Where(s => !string.IsNullOrWhiteSpace(s.Id)
+                && ids.Add(s.Id)).OrderBy(s => s.Index).Take(MaxSlots).ToList();
+            preserveOriginal = slots.Count != document.RootElement.GetArrayLength();
+            if (preserveOriginal)
+                logger.LogWarning("Ignored {Count} invalid or excess slots.", document.RootElement.GetArrayLength() - slots.Count);
+            // Migrate the deprecated single ProfileId into ProfileIds.
+            foreach (var slot in slots)
+            {
+                slot.InputDeviceIds = (slot.InputDeviceIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id))
+                    .Distinct(StringComparer.Ordinal).ToList();
+                slot.ProfileIds = (slot.ProfileIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id))
+                    .Distinct(StringComparer.Ordinal).ToList();
+                slot.OutputTemplate.DeviceId = slot.Id;
+                if (!Enum.IsDefined(slot.Sharing)) slot.Sharing = SharingMode.Anarchy;
+                if (slot.ProfileIds.Count == 0 && !string.IsNullOrWhiteSpace(slot.ProfileId))
+                {
+                    slot.ProfileIds = [slot.ProfileId!];
+                }
+                slot.ProfileId = null;
+                // Backfill: files written before default naming existed
+                // (or hand-edited) may carry empty names.
+                if (string.IsNullOrWhiteSpace(slot.Name))
+                {
+                    slot.Name = FallbackName(slot.Index);
+                }
+                // Backfill: slots saved before per-slot output
+                // providers existed carry an empty OutputProvider,
+                // meaning "silently inherit the profile's default" —
+                // historically Preview, the confusing no-real-device
+                // footgun this whole restriction exists to close.
+                if (string.IsNullOrWhiteSpace(slot.OutputTemplate.OutputProvider))
+                {
+                    slot.OutputTemplate.OutputProvider = OutputProviderPolicy.Resolve(null);
+                }
+                // Migration: on Windows, HIDMaestro is the ONLY
+                // output backend this build ships — retired vigem-*
+                // ids, the old per-slot "preview" choice, and any
+                // unknown value all migrate forward via
+                // OutputProviderPolicy instead of silently resolving
+                // to nothing. Linux and macOS select their native backend.
+                else if (OutputProviderPolicy.RequiresMigration(
+                             slot.OutputTemplate.OutputProvider))
+                {
+                    var migrated = OutputProviderPolicy.Resolve(slot.OutputTemplate.OutputProvider);
+                    logger.LogInformation(
+                        "Slot {SlotId} used output provider '{OldProvider}' — migrated to '{NewProvider}' " +
+                        "(the platform's sole output backend).",
+                        slot.Id, slot.OutputTemplate.OutputProvider, migrated);
+                    slot.OutputTemplate.OutputProvider = migrated;
+                }
+            }
+            Normalize();
         }
         catch (Exception exception)
         {
+            preserveOriginal = true;
             logger.LogWarning(exception, "Failed to load controller slots; starting empty.");
             slots = [];
         }
@@ -400,6 +426,13 @@ public sealed class SlotRegistry
         try
         {
             var json = JsonSerializer.Serialize(slots, ProfileJsonOptions.Default);
+            if (preserveOriginal && File.Exists(filePath))
+            {
+                var backup = $"{filePath}.{Guid.NewGuid():N}.recovery";
+                File.Copy(filePath, backup);
+                preserveOriginal = false;
+                logger.LogWarning("Original controller slots preserved in {Backup}.", backup);
+            }
             AtomicFile.WriteAllText(filePath, json);
         }
         catch (Exception exception)

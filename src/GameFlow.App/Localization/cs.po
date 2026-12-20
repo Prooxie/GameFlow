@@ -3049,4 +3049,13 @@ msgid "UiLinkConnecting"
 msgstr "Připojování…"
 
 msgid "UiTcpPort"
-msgstr "TCP"
+msgstr "Port TCP"
+
+msgid "UiHostFailed"
+msgstr "Na tomto portu nelze hostovat. Zkuste jiný port."
+
+msgid "UiOverlayUnavailable"
+msgstr "Pro získání odkazu OBS spusťte webový server."
+
+msgid "UiOverlayCopied"
+msgstr "Odkaz zkopírován. Vložte ho v OBS do zdroje Prohlížeč."

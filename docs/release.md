@@ -1,6 +1,6 @@
 # Release maintenance
 
-Version 1.3.0 uses the numeric Git tag `1.3.0`.
+Version 1.3.1 uses the numeric Git tag `1.3.1`.
 The CI workflow also accepts older tags with a `v` prefix.
 The tag must point to the confirmed release commit on `master`.
 
@@ -45,7 +45,7 @@ The script reads the version from `Directory.Build.props`.
 pwsh ./scripts/Publish-Release.ps1
 ```
 
-The default output is `artifacts/releases/1.3.0`.
+The default output is `artifacts/releases/1.3.1`.
 The script creates four self-contained archives and four SHA-256 files.
 It refuses to reuse a populated publish directory.
 Select another `-OutputDirectory` for another validation run.
@@ -124,7 +124,7 @@ The maintainer pushes them when ready.
 
 ```powershell
 git push origin master
-git push origin 1.3.0
+git push origin 1.3.1
 ```
 
 The tag starts the release workflow.

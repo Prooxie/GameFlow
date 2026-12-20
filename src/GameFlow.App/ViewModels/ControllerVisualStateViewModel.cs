@@ -776,7 +776,7 @@ public sealed partial class ControllerVisualStateViewModel : ViewModelBase
         PressedButtonsText = pressed.Count == 0 ? "—" : string.Join(" · ", pressed);
     }
 
-    private static bool ContainsAny(string haystack, params string[] needles)
+    private static bool ContainsAny(string haystack, params ReadOnlySpan<string> needles)
     {
         foreach (var needle in needles)
         {
@@ -843,6 +843,12 @@ public sealed partial class ControllerVisualStateViewModel : ViewModelBase
         {
             return ControllerVisualStyle.Mouse;
         }
+        // Remote and merged samples may have no hardware id. Auto has no
+        // artwork of its own, so use the bundled standard layout for them.
+        if (deviceName is "GameFlow" or "Merged" or "Democracy")
+            return ControllerVisualStyle.SimpleGamepad;
+        if (deviceName.Contains("xbox", StringComparison.OrdinalIgnoreCase))
+            return ControllerVisualStyle.Xbox;
         return deviceName.Contains("dualsense", StringComparison.OrdinalIgnoreCase) ||
                deviceName.Contains("ps5", StringComparison.OrdinalIgnoreCase)
             ? ControllerVisualStyle.PlayStation5
@@ -850,8 +856,6 @@ public sealed partial class ControllerVisualStateViewModel : ViewModelBase
               deviceName.Contains("wireless controller", StringComparison.OrdinalIgnoreCase) ||
               deviceName.Contains("ps4", StringComparison.OrdinalIgnoreCase)
             ? ControllerVisualStyle.PlayStation4
-            : deviceName.Contains("xbox", StringComparison.OrdinalIgnoreCase)
-            ? ControllerVisualStyle.Xbox
             : ControllerVisualStyle.Auto;
     }
 

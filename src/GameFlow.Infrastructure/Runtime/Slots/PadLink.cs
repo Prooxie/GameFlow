@@ -16,10 +16,14 @@ public sealed class PadLink : IDisposable
     private sealed record Sample(ControllerSnapshot? Pad, long Time);
     private readonly ConcurrentDictionary<TcpClient, Sample> guests = new();
     private readonly CancellationTokenSource stop = new();
-    private volatile Sample? local;
+    private readonly Lock sampleGate = new();
+    private ControllerSnapshot? local;
+    private long localTime;
+    private TcpListener? server;
     private volatile bool connected;
     private volatile bool failed;
     private const int Size = 10;
+    private const int StaleAfterMs = 300;
     private static readonly ButtonId[] Buttons = Enum.GetValues<ButtonId>();
 
     private PadLink() { }
@@ -43,6 +47,7 @@ public sealed class PadLink : IDisposable
         var secret = RandomNumberGenerator.GetBytes(24);
         var link = new PadLink
         {
+            server = listener,
             Port = ((IPEndPoint)listener.LocalEndpoint).Port,
             Invite = Convert.ToBase64String([.. cert.GetCertHash(HashAlgorithmName.SHA256), .. secret]),
         };
@@ -61,13 +66,19 @@ public sealed class PadLink : IDisposable
 
     public void Publish(ControllerSnapshot? pad)
     {
-        if (Invite.Length == 0) local = new(pad, Environment.TickCount64);
+        if (Invite.Length != 0 || stop.IsCancellationRequested) return;
+        lock (sampleGate)
+        {
+            local = pad;
+            localTime = Environment.TickCount64;
+        }
     }
 
     public void AppendGuests(List<ControllerSnapshot> output)
     {
+        if (stop.IsCancellationRequested) return;
         foreach (var pair in guests)
-            if (Environment.TickCount64 - pair.Value.Time < 300 && pair.Value.Pad is { } pad)
+            if (Environment.TickCount64 - pair.Value.Time < StaleAfterMs && pair.Value.Pad is { } pad)
                 output.Add(pad);
     }
 
@@ -87,7 +98,7 @@ public sealed class PadLink : IDisposable
         catch (Exception ex) when (IsTransportError(ex)) { failed = !stop.IsCancellationRequested; }
         finally
         {
-            listener.Stop();
+            Interlocked.Exchange(ref server, null)?.Stop();
             await Task.WhenAll(tasks);
             cert.Dispose();
         }
@@ -113,11 +124,16 @@ public sealed class PadLink : IDisposable
             var frame = new byte[Size];
             long window = Environment.TickCount64;
             int received = 0;
+            long? previous = null;
             while (true)
             {
                 timeout.CancelAfter(2000);
                 await stream.ReadExactlyAsync(frame, timeout.Token);
                 long now = Environment.TickCount64;
+                // Once the slot has released a stalled guest, old TCP data
+                // must never press those controls again. Require a fresh join.
+                if (previous.HasValue && now - previous.Value >= StaleAfterMs) return;
+                previous = now;
                 if (now - window >= 1000) { window = now; received = 0; }
                 if (++received > 250) return;
                 guests[client] = new(Decode(frame), now);
@@ -148,8 +164,10 @@ public sealed class PadLink : IDisposable
             while (await timer.WaitForNextTickAsync(timeout.Token))
             {
                 timeout.CancelAfter(2000);
-                var sample = local;
-                Encode(sample != null && Environment.TickCount64 - sample.Time < 200 ? sample.Pad : null, frame);
+                ControllerSnapshot? sample;
+                lock (sampleGate)
+                    sample = Environment.TickCount64 - localTime < 200 ? local : null;
+                Encode(sample, frame);
                 await stream.WriteAsync(frame, timeout.Token);
             }
         }
@@ -182,10 +200,12 @@ public sealed class PadLink : IDisposable
         static float Axis(byte value) => Math.Max(-1, (value - 128) / 127f);
         return new ControllerSnapshot
         {
-            DeviceName = "GameFlow", Buttons = buttons,
+            DeviceName = "GameFlow",
+            Buttons = buttons,
             LeftStick = new(Axis(frame[4]), Axis(frame[5])),
             RightStick = new(Axis(frame[6]), Axis(frame[7])),
-            LeftTrigger = frame[8] / 255f, RightTrigger = frame[9] / 255f,
+            LeftTrigger = frame[8] / 255f,
+            RightTrigger = frame[9] / 255f,
             Timestamp = DateTimeOffset.UtcNow,
         };
     }
@@ -193,7 +213,8 @@ public sealed class PadLink : IDisposable
     public void Dispose()
     {
         stop.Cancel();
+        Interlocked.Exchange(ref server, null)?.Stop();
         guests.Clear();
-        local = null;
+        lock (sampleGate) local = null;
     }
 }

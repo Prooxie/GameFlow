@@ -257,14 +257,14 @@ public partial class ShellWindow : Window
 
         if (string.IsNullOrEmpty(url))
         {
-            shellViewModel?.ReportStatus("The web server is not running, so there is no overlay URL yet.");
+            shellViewModel?.ReportStatus(UiTextResources.Get("UiOverlayUnavailable"));
             return;
         }
 
         try
         {
             await clipboard.SetTextAsync(url);
-            shellViewModel?.ReportStatus("OBS link copied — add a Browser source in OBS and paste it as the URL.");
+            shellViewModel?.ReportStatus(UiTextResources.Get("UiOverlayCopied"));
         }
         catch (Exception exception)
         {

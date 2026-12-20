@@ -34,7 +34,34 @@ namespace GameFlow.Ui.Tests;
 
 public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture>
 {
-    /// <summary>A button change reaches controller artwork without waiting for another polling timer.</summary>
+    [Fact]
+    public Task FailedJoinCanRetryWithoutReenteringTheAddress() => Run(async services =>
+    {
+        using var host = PadLink.Host(0, loopbackOnly: true);
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        var panel = services.GetRequiredService<ShellViewModel>().SlotsPanel;
+        panel.SelectedSlot = panel.Slots.Single(row => row.Id == slot.Id);
+        panel.Address = "127.0.0.1";
+        panel.Port = "65536";
+        panel.JoinCommand.Execute(null);
+        Assert.Equal(UiTextResources.Get("UiPortMustBeBetween1024And65535"), panel.LinkStatus);
+        panel.Port = host.Port.ToString();
+        panel.Invite = Convert.ToBase64String(new byte[56]);
+        panel.JoinCommand.Execute(null);
+        Assert.True(panel.Linked);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (panel.Linked) await Task.Delay(50, deadline.Token);
+        Assert.Equal("127.0.0.1", panel.Address);
+        Assert.Empty(registry.Links);
+        panel.Invite = host.Invite;
+        panel.JoinCommand.Execute(null);
+        while (host.GuestCount == 0) await Task.Delay(50, deadline.Token);
+        panel.SlotEnabled = false;
+        Assert.False(panel.Linked);
+        Assert.Empty(registry.Links);
+    });
+
     [Fact]
     public Task SharedPlaySettingsRoundTrip() => Run(async services =>
     {

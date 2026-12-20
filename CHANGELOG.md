@@ -5,6 +5,29 @@ The heading must match the Git tag exactly.
 Older releases retain their `v` prefix.
 The release workflow uses the matching section as its release notes.
 
+## 1.3.1
+
+GameFlow 1.3.1 improves controller recovery, remote play and startup. It ships on .NET 10 with Avalonia 12.2.2 and SDL 3.4.20.
+
+### Controllers and shared play
+
+- Release a stalled guest’s controls after 300 ms. Rejoin to resume play. Queued input from a stale connection can no longer bring back an old button press.
+- Retry failed connections without retyping the host address. Restart hosting on the same port with a fresh invitation.
+- Show a standard layout for shared controllers without hardware IDs and recognize Xbox Wireless Controller before generic wireless names.
+- Prevent duplicate device assignments from adding votes. Load valid slots even if another record is malformed, and save a recovery copy before overwriting a damaged file.
+
+### Responsiveness and updates
+
+- Move theme installation and host certificate generation off the UI thread. Reduce allocations during polling, voting and dashboard refresh.
+- Add accessible connection labels and translate OBS status messages in all eight languages.
+- Replace the deprecated SDL native package with platform-specific packages and refresh managed dependencies.
+
+### Verification limits
+
+Automated tests cover SDL virtual hot-plug, input, rumble callbacks, network stalls and independent seats. Physical controllers, driver interactions, sleep and resume, and a live game across two computers still need hardware verification. macOS native output requires Apple-approved signing. Unsigned builds cannot create native gamepads.
+
+[Setup guide](https://github.com/Prooxie/GameFlow/blob/1.3.1/README.md#share-a-controller-or-play-remotely)
+
 ## 1.3.0
 
 ### Shared play and remote controllers

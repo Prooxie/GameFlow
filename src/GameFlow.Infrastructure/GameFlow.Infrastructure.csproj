@@ -14,7 +14,9 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
     <PackageReference Include="Microsoft.Extensions.Localization" />
     <PackageReference Include="OrchardCore.Localization.Core" />
-    <PackageReference Include="SDL3-CS.Native" />
+    <PackageReference Include="SDL3-CS.Windows" />
+    <PackageReference Include="SDL3-CS.Linux" />
+    <PackageReference Include="SDL3-CS.MacOS" />
     <!--
       Serilog is referenced for the theme engine (ThemeBootstrap,
       ThemeJsonLoader, ThemeRegistry) which logs progress and parse

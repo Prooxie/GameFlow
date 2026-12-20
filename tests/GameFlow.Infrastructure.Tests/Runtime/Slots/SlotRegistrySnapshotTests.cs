@@ -33,6 +33,26 @@ public sealed class SlotRegistrySnapshotTests : IDisposable
     }
 
     [Fact]
+    public void DamagedEntriesDoNotDiscardHealthySlotsOrDuplicateVotes()
+    {
+        File.WriteAllText(slotsFile, """
+            [null, {"id":"a","inputDeviceIds":["pad",null,"pad",""]},
+             {"id":"a"}, {"id":"b","outputTemplate":null}, {"id":"c","name":"Healthy"}]
+            """);
+        var registry = CreateRegistry();
+        Assert.Equal(2, registry.Count);
+        Assert.Equal("pad", Assert.Single(registry.GetSlot("a")!.InputDeviceIds));
+        Assert.Null(registry.GetSlot("b"));
+        Assert.Equal("Healthy", registry.GetSlot("c")!.Name);
+        var original = File.ReadAllText(slotsFile);
+        registry.SetSharing("a", SharingMode.RandomTie);
+        var backup = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(slotsFile)!, Path.GetFileName(slotsFile) + ".*.recovery"));
+        try { Assert.Equal(original, File.ReadAllText(backup)); }
+        finally { File.Delete(backup); }
+        Assert.Equal(SharingMode.RandomTie, CreateRegistry().GetSlot("a")!.Sharing);
+    }
+
+    [Fact]
     public void Repeated_reads_return_the_same_snapshot_instance()
     {
         var registry = CreateRegistry();

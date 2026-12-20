@@ -77,8 +77,10 @@ public partial class App : Application
             // registry has nothing to scan.
             try
             {
-                var installed = GameFlow.Infrastructure.Theming.ThemeBootstrap
-                    .EnsureBundledThemesInstalled();
+                // Keep the splash responsive during first-run file copies and
+                // subsequent bundle checks. The theme registry must load after this.
+                var installed = await Task.Run(
+                    GameFlow.Infrastructure.Theming.ThemeBootstrap.EnsureBundledThemesInstalled);
                 if (installed > 0)
                 {
                     Serilog.Log.Information(
@@ -107,8 +109,6 @@ public partial class App : Application
 
             var shellViewModel = host.Services.GetRequiredService<ShellViewModel>();
             await shellViewModel.InitializeAsync();
-
-            await Task.Delay(TimeSpan.FromMilliseconds(350));
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {

@@ -217,30 +217,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         this.slotRegistry = slotRegistry;
         this.slotSnapshotStore = slotSnapshotStore;
         this.physicalPanelPins = physicalPanelPins ?? throw new ArgumentNullException(nameof(physicalPanelPins));
-        physicalPanelPins.PinsChanged += (_, _) =>
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RebuildControllerPanels(); RebuildMenuColumn(); });
-        slotRegistry.SlotsChanged += (_, _) =>
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RebuildControllerPanels(); RebuildMenuColumn(); });
-
-        inputDeviceCatalog.Updated += (_, _) =>
-        {
-            // Coalesce rebuilds: if one is already queued on the UI thread,
-            // don't pile on another. A device (re)connect can fire several
-            // catalog updates in quick succession; without this gate each one
-            // posts a full panel+menu rebuild and the burst can saturate the
-            // dispatcher and leave the window "not responding".
-            if (System.Threading.Interlocked.Exchange(ref rebuildQueued, 1) == 1)
-            {
-                return;
-            }
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                System.Threading.Volatile.Write(ref rebuildQueued, 0);
-                RebuildControllerPanels();
-                RebuildMenuColumn();
-            });
-        };
-
+        physicalPanelPins.PinsChanged += QueuePanelRefresh;
+        slotRegistry.SlotsChanged += QueuePanelRefresh;
+        inputDeviceCatalog.Updated += QueuePanelRefresh;
         selectedLanguage = SupportedLanguages
             .FirstOrDefault(l => l.Code == localizationService.CurrentCulture)
             ?? SupportedLanguages.FirstOrDefault();
@@ -1597,6 +1576,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     // ─── Main refresh — called every 33 ms ────────────────────────────────────
 
+    private void QueuePanelRefresh(object? sender, EventArgs args)
+    {
+        if (disposed || Interlocked.Exchange(ref rebuildQueued, 1) != 0) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            Volatile.Write(ref rebuildQueued, 0);
+            if (disposed) return;
+            RebuildControllerPanels();
+            RebuildMenuColumn();
+        });
+    }
+
     public Task RefreshRuntimeAsync()
     {
         if (disposed)
@@ -1644,9 +1635,19 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         VirtualController.Update("virtual", VirtualOutputLabel, snapshot.VirtualSnapshot, virtualStyle);
 
         var selectedSlotId = SlotsPanel.SelectedSlot?.Id;
-        var selectedSlot = string.IsNullOrWhiteSpace(selectedSlotId)
-            ? null
-            : slotRegistry.GetSlot(selectedSlotId);
+        // The published snapshot is detached and only replaced on mutation.
+        // Avoid cloning the template and two lists on every display frame.
+        GameFlow.Infrastructure.Runtime.Slots.ControllerSlot? selectedSlot = null;
+        if (selectedSlotId != null)
+        {
+            var slots = slotRegistry.GetSlots();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].Id != selectedSlotId) continue;
+                selectedSlot = slots[i];
+                break;
+            }
+        }
         if (selectedSlot is not null)
         {
             var selectedPair = slotSnapshotStore.Get(selectedSlot.Id);
@@ -3039,6 +3040,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         localizationService.CultureChanged -= OnCultureChanged;
         profileSession.Changed -= OnProfileChanged;
         MappingEditor.RulesChanged -= OnMappingRulesChanged;
+        physicalPanelPins.PinsChanged -= QueuePanelRefresh;
+        slotRegistry.SlotsChanged -= QueuePanelRefresh;
+        inputDeviceCatalog.Updated -= QueuePanelRefresh;
         SlotsPanel.Dispose();
         MappingEditor.Dispose();
         DevicesPanel.InputMappingRequested -= OnInputMappingRequested;
