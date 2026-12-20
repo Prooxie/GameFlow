@@ -36,7 +36,12 @@ test('the project page loads all showcase images and local links', async () => {
   await page.goto(address);
   await page.locator('#showcase').scrollIntoViewIfNeeded();
   const images = page.locator('#showcase img');
-  assert.equal(await images.count(), 3);
+  assert.deepEqual(await images.evaluateAll(nodes => nodes.map(node => node.getAttribute('src')).sort()), [
+    'images/dashboard.png',
+    'images/devices.png',
+    'images/mapping-editor.png',
+    'images/shared-play.png',
+  ]);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await image.evaluate(element => element.decode());
