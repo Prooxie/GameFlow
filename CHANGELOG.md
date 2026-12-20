@@ -12,6 +12,7 @@ The release workflow uses the matching section as its release notes.
 - Open Devices → Virtual controllers → Shared play to combine gamepads locally or invite a remote player. Host separate slots on different TCP ports for independent players.
 - Keep the existing Anarchy behavior or choose Democracy. Resolve ties by voting again or picking a stable random winner per control.
 - Connect GameFlow peers over TLS with a private session code. Stale input expires and disconnected players leave the vote. Only invite trusted players because host mappings apply.
+- Fix a shutdown issue where mapping labels could retain a disposed translation service.
 - Refresh the screenshots, setup guide, website and eight UI translations. Remove unused tab labels and an obsolete preview.
 
 ### Before you play

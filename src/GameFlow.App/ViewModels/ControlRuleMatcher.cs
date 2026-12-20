@@ -6,22 +6,6 @@ namespace GameFlow.App.ViewModels;
 
 public static class ControlRuleMatcher
 {
-    // Ambient localizer (set once at startup by the shell). Card text is
-    // rebuilt on every culture change, so a static hookup is sufficient —
-    // and it keeps these formatting helpers static/pure to call.
-    private static GameFlow.Infrastructure.Localization.ILocalizationService? localizer;
-
-    public static void UseLocalizer(GameFlow.Infrastructure.Localization.ILocalizationService service) =>
-        localizer = service;
-
-    private static string L(string key, string fallback)
-    {
-        var value = localizer?[key] ?? UiTextResources.Get(key);
-        return string.IsNullOrEmpty(value) || string.Equals(value, key, StringComparison.Ordinal)
-            ? fallback
-            : value!;
-    }
-
     public static string NormalizeSelectionKey(string selectionKey)
     {
         var index = selectionKey.IndexOf(':');
@@ -59,14 +43,14 @@ public static class ControlRuleMatcher
 
         return key.Equals("LeftStick.Button", StringComparison.OrdinalIgnoreCase) ||
             key.Equals("RightStick.Button", StringComparison.OrdinalIgnoreCase)
-            ? L("MappedControlHintStickClick", "Stick click: passthrough, ignore, remap, autofire, script.")
+            ? UiTextResources.Get("MappedControlHintStickClick")
             : IsLeftStickAnalog(key) || IsRightStickAnalog(key)
             ? UiTextResources.Get("UiStickHint")
             : key switch
             {
-                "LeftTrigger.Analog" or "RightTrigger.Analog" => L("MappedControlHintAnalogTrigger", "Analog trigger: passthrough, ignore, script, future analog remap."),
+                "LeftTrigger.Analog" or "RightTrigger.Analog" => UiTextResources.Get("MappedControlHintAnalogTrigger"),
                 "Touchpad" => UiTextResources.Get("UiTouchHint"),
-                _ => L("MappedControlHintButton", "Button: passthrough, ignore, remap, autofire, script.")
+                _ => UiTextResources.Get("MappedControlHintButton")
             };
     }
 
@@ -180,36 +164,36 @@ public static class ControlRuleMatcher
         return rule switch
         {
             ButtonRemapRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlRemapTitle", "Remap"),
-                $"{FormatButtonLabel(r.SourceButton)} → {FormatButtonLabel(r.TargetButton)} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceButton, L("MappedControlSuppressSource", "suppress src"))}",
+                UiTextResources.Get("MappedControlRemapTitle"),
+                $"{FormatButtonLabel(r.SourceButton)} → {FormatButtonLabel(r.TargetButton)} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceButton, UiTextResources.Get("MappedControlSuppressSource"))}",
                 "#4F8CFF"),
             ButtonAutofireRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlAutofireTitle", "Autofire"),
-                $"{FormatButtonLabel(r.SourceButton)} → {FormatButtonLabel(r.TargetButton)} · {r.Timing.HoldMs}/{r.Timing.ReleaseMs} ms · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceButton, L("MappedControlSuppressSource", "suppress src"))}",
+                UiTextResources.Get("MappedControlAutofireTitle"),
+                $"{FormatButtonLabel(r.SourceButton)} → {FormatButtonLabel(r.TargetButton)} · {r.Timing.HoldMs}/{r.Timing.ReleaseMs} ms · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceButton, UiTextResources.Get("MappedControlSuppressSource"))}",
                 "#F97316"),
             StickThresholdRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlStickThresholdTitle", "Deadzone / Threshold"),
-                $"{FormatStickLabel(r.TargetStick)} · {L("MappedControlDeadzoneWord", "deadzone")} {r.Deadzone:0.00} · {L("MappedControlFullWord", "full")} {r.FullAt:0.00} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceStick, L("MappedControlSuppressRaw", "suppress raw"))}",
+                UiTextResources.Get("MappedControlStickThresholdTitle"),
+                $"{FormatStickLabel(r.TargetStick)} · {UiTextResources.Get("MappedControlDeadzoneWord")} {r.Deadzone:0.00} · {UiTextResources.Get("MappedControlFullWord")} {r.FullAt:0.00} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceStick, UiTextResources.Get("MappedControlSuppressRaw"))}",
                 "#10B981"),
             StickAutofireRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlStickAutofireTitle", "Stick autofire"),
-                $"{FormatStickLabel(r.SourceStick)} → {FormatStickLabel(r.TargetStick)} · {r.Timing.HoldMs}/{r.Timing.ReleaseMs} ms · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceStick, L("MappedControlSuppressSource", "suppress src"))}",
+                UiTextResources.Get("MappedControlStickAutofireTitle"),
+                $"{FormatStickLabel(r.SourceStick)} → {FormatStickLabel(r.TargetStick)} · {r.Timing.HoldMs}/{r.Timing.ReleaseMs} ms · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressSourceStick, UiTextResources.Get("MappedControlSuppressSource"))}",
                 "#A78BFA"),
             FreezeLastDirectionRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlFreezeDirectionTitle", "Freeze direction"),
-                $"{FormatButtonLabel(r.ActivationButton)} · {L("MappedControlCaptureWord", "capture")} {FormatStickLabel(r.CaptureStick)} → {FormatStickLabel(r.TargetStick)} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressActivationButton, L("MappedControlSuppressButton", "suppress btn"))}{FormatSuffix(r.SuppressCaptureStick, L("MappedControlSuppressStick", "suppress stick"))}",
+                UiTextResources.Get("MappedControlFreezeDirectionTitle"),
+                $"{FormatButtonLabel(r.ActivationButton)} · {UiTextResources.Get("MappedControlCaptureWord")} {FormatStickLabel(r.CaptureStick)} → {FormatStickLabel(r.TargetStick)} · {FormatMode(r.Mode)}{FormatSuffix(r.SuppressActivationButton, UiTextResources.Get("MappedControlSuppressButton"))}{FormatSuffix(r.SuppressCaptureStick, UiTextResources.Get("MappedControlSuppressStick"))}",
                 "#00D4FF"),
             ControlScriptRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlScriptTitle", "Script"),
+                UiTextResources.Get("MappedControlScriptTitle"),
                 string.IsNullOrWhiteSpace(r.ScriptCode)
-                    ? $"{L("MappedControlScriptPlaceholder", "Script placeholder")}{FormatSuffix(r.SuppressSourceInput, L("MappedControlSuppressSource", "suppress src"))}"
-                    : $"{Shorten(r.ScriptCode)}{FormatSuffix(r.SuppressSourceInput, L("MappedControlSuppressSource", "suppress src"))}",
+                    ? $"{UiTextResources.Get("MappedControlScriptPlaceholder")}{FormatSuffix(r.SuppressSourceInput, UiTextResources.Get("MappedControlSuppressSource"))}"
+                    : $"{Shorten(r.ScriptCode)}{FormatSuffix(r.SuppressSourceInput, UiTextResources.Get("MappedControlSuppressSource"))}",
                 "#FACC15"),
             AxisInvertRule r => new ControlConfigurationEntryViewModel(
-                L("MappedControlAxisInvertTitle", "Axis inversion"),
-                $"{DescribeInvertedAxes(r.Axes, L("MappedControlAxisInvertNothing", "nothing inverted"))} · {FormatMode(r.Mode)}{FormatSuffix(r.Axes.ShowInLayout is true, L("MappedControlAxisInvertShown", "shown on layout"))}",
+                UiTextResources.Get("MappedControlAxisInvertTitle"),
+                $"{DescribeInvertedAxes(r.Axes, UiTextResources.Get("MappedControlAxisInvertNothing"))} · {FormatMode(r.Mode)}{FormatSuffix(r.Axes.ShowInLayout is true, UiTextResources.Get("MappedControlAxisInvertShown"))}",
                 AxisInvertBadgeColor),
-            _ => new ControlConfigurationEntryViewModel(L("MappedControlGenericTitle", "Rule"), rule.Name, "#64748B")
+            _ => new ControlConfigurationEntryViewModel(UiTextResources.Get("MappedControlGenericTitle"), rule.Name, "#64748B")
         };
     }
 
@@ -303,9 +287,9 @@ public static class ControlRuleMatcher
     {
         return mode switch
         {
-            RuleMode.Modify => L("RuleModeModify", "modify"),
-            RuleMode.Passthrough => L("RuleModePassthrough", "passthrough"),
-            RuleMode.DoNothing => L("RuleModeIgnore", "ignore"),
+            RuleMode.Modify => UiTextResources.Get("RuleModeModify"),
+            RuleMode.Passthrough => UiTextResources.Get("RuleModePassthrough"),
+            RuleMode.DoNothing => UiTextResources.Get("RuleModeIgnore"),
             _ => mode.ToString()
         };
     }

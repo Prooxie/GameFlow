@@ -221,7 +221,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             Avalonia.Threading.Dispatcher.UIThread.Post(() => { RebuildControllerPanels(); RebuildMenuColumn(); });
         slotRegistry.SlotsChanged += (_, _) =>
             Avalonia.Threading.Dispatcher.UIThread.Post(() => { RebuildControllerPanels(); RebuildMenuColumn(); });
-        ControlRuleMatcher.UseLocalizer(localizationService);
 
         inputDeviceCatalog.Updated += (_, _) =>
         {
