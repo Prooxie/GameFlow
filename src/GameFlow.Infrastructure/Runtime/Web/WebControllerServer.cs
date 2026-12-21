@@ -213,6 +213,7 @@ public sealed class WebControllerServer(
     private HttpListener? TryStartListener()
     {
         // All interfaces first — that's the whole point, phones on Wi-Fi.
+        var tryPreferredLocally = false;
         var candidate = new HttpListener();
         candidate.Prefixes.Add($"http://+:{Port}/");
         try
@@ -225,22 +226,27 @@ public sealed class WebControllerServer(
         catch (HttpListenerException exception)
         {
             candidate.Close();
+            // HTTP.sys can deny wildcard registration while still permitting localhost.
+            // For an address conflict, reusing that port on the other IP family
+            // could send OBS to a different process depending on DNS ordering.
+            if (OperatingSystem.IsWindows() && exception.NativeErrorCode == 5)
+                tryPreferredLocally = true;
             logger.LogWarning(
                 "Web controller: network listener unavailable on port {Port} ({Message}). Trying local OBS endpoints.",
                 Port, exception.Message);
         }
 
-        // Try the usual loopback endpoint first, then a small, predictable
-        // range. Register the listener directly to avoid a probe/bind race.
-        for (var offset = 0; offset <= 8 && Port + offset <= 65535; offset++)
+        // Bind directly to avoid a probe/bind race.
+        var fallbackPorts = Enumerable.Range(8081, 8).Where(port => port != Port);
+        foreach (var port in tryPreferredLocally ? fallbackPorts.Prepend(Port) : fallbackPorts)
         {
-            var url = $"http://localhost:{Port + offset}";
+            var url = $"http://localhost:{port}";
             var localOnly = new HttpListener();
             localOnly.Prefixes.Add(url + "/");
             try
             {
                 localOnly.Start();
-                if (offset > 0) alternatePort = Port + offset;
+                if (port != Port) alternatePort = port;
                 ListenUrl = url;
                 logger.LogWarning("Web controller: listening locally at {Url}. Remote phones are unavailable.", url);
                 return localOnly;
