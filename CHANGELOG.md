@@ -5,6 +5,15 @@ The heading must match the Git tag exactly.
 Older releases retain their `v` prefix.
 The release workflow uses the matching section as its release notes.
 
+## 1.4.0
+
+- Manage output and open controller settings or shared play directly from the dashboard.
+- Inspect device connections and recent messages in Activity. Clear the session history at any time.
+- Collapse navigation and switch between profile panes on smaller displays.
+- Follow setup progress and choose where to go after creating a controller. Setup now distinguishes a full controller list from a successful assignment and prevents accidental duplicate creation.
+- Translate previously English device and mapping labels in six additional languages.
+- Build with .NET 11. The portable Windows app loads managed assemblies from the bundle and extracts only native libraries.
+
 ## 1.3.1
 
 GameFlow 1.3.1 improves controller recovery, remote play and startup. It ships on .NET 10 with Avalonia 12.2.2 and SDL 3.4.20.

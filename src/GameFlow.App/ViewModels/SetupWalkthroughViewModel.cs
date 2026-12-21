@@ -105,7 +105,7 @@ public sealed class SetupWalkthroughViewModel : ViewModelBase, IDisposable
         SelectedOutputKind = OutputKinds[0];
 
         NextCommand = new RelayCommand(Next, () => CanGoNext);
-        BackCommand = new RelayCommand(Back, () => stepIndex > 0);
+        BackCommand = new RelayCommand(Back, () => stepIndex > 0 && !SetupSucceeded);
 
         // The calibration step's UiTextResources.Get("UiNext") is gated on calibration not
         // running, and nothing else here observes that. Without this the
@@ -256,7 +256,7 @@ public sealed class SetupWalkthroughViewModel : ViewModelBase, IDisposable
 
     private void Back()
     {
-        if (stepIndex > 0)
+        if (stepIndex > 0 && !SetupSucceeded)
         {
             StepIndex = stepIndex - 1;
         }
@@ -609,6 +609,8 @@ public sealed class SetupWalkthroughViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref field, value);
     }
 
+    public bool SetupSucceeded => CreatedSlotId is not null;
+
     private void CreateAndAssign()
     {
         var kind = SelectedOutputKind?.Kind ?? VirtualControllerKind.Xbox360;
@@ -620,6 +622,7 @@ public sealed class SetupWalkthroughViewModel : ViewModelBase, IDisposable
         }
 
         CreatedSlotId = slot.Id;
+        OnPropertyChanged(nameof(SetupSucceeded));
 
         if (!string.IsNullOrWhiteSpace(SlotName))
         {

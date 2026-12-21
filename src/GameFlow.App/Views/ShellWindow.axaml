@@ -8,7 +8,7 @@
         x:CompileBindings="True"
         Width="1280"
         Height="760"
-        MinWidth="1100"
+        MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppSurface0}"
@@ -65,7 +65,49 @@
             Background="{DynamicResource AppSurface1}"
             BorderBrush="{DynamicResource AppBorder0}"
             BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+        <Button Grid.Column="1" Name="MenuButton" Click="ToggleSidebar" Classes="ghost"
+                ToolTip.Tip="{DynamicResource Ui.UiToggleMenu}" AutomationProperties.Name="{DynamicResource Ui.UiToggleMenu}">
+          <PathIcon Width="16" Height="16" Data="M0,1 H18 V3 H0 Z M0,8 H18 V10 H0 Z M0,15 H18 V17 H0 Z"/>
+        </Button>
+        <Button Grid.Column="3" Name="ActivityButton" Classes="ghost" Content="{DynamicResource Ui.UiActivity}">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Width="350" Spacing="10" DataContext="{Binding #ActivityButton.((vm:ShellViewModel)DataContext)}">
+                <TextBlock Classes="sectionLabel" Text="{Binding DiagnosticsTabLabel}" />
+                <TextBlock Text="{Binding DevicesPanel.ProviderStatus}" TextWrapping="Wrap" />
+                <ScrollViewer MaxHeight="120">
+                  <ItemsControl ItemsSource="{Binding SlotsPanel.Slots}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,3">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <WrapPanel>
+                  <Button Content="{DynamicResource Ui.CommonRefresh}" Command="{Binding DevicesPanel.RefreshCommand}" Margin="0,0,6,4" />
+                  <Button Content="{DynamicResource Ui.DevicesTab}" Click="OpenDevices" />
+                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="sectionLabel" VerticalAlignment="Center" Text="{DynamicResource Ui.UiActivity}" />
+                  <Button Grid.Column="1" Content="{DynamicResource Ui.UiClear}" Click="ClearActivity" />
+                </Grid>
+                <TextBlock Classes="hint" IsVisible="{Binding !RecentActivity.Count}" Text="{DynamicResource Ui.UiNoActivity}" />
+                <ScrollViewer MaxHeight="180">
+                  <ItemsControl ItemsSource="{Binding RecentActivity}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
 
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
           <Border Width="26" Height="26" CornerRadius="7"
@@ -91,7 +133,7 @@
             trimmed, full text in the tooltip. A fixed single line keeps the
             header from changing height as messages come and go.
         -->
-        <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12"
+        <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12"
                    ToolTip.Tip="{Binding StatusText}"
                    Foreground="{DynamicResource AppForegroundDim}"
                    HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -100,7 +142,7 @@
     </Border>
 
     <!-- ── Sidebar + content ──────────────────────────────────────── -->
-    <Grid Grid.Row="1" ColumnDefinitions="240,*" ColumnSpacing="0">
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="0">
 
       <!-- Single unified navigation column: the section nav (Dashboard /
            Profiles / Devices) sits at the top, the Compact device
@@ -110,7 +152,7 @@
            burned 450px of width on navigation; the tab strip is now
            hidden (see the TabControl styles below) and this ListBox
            drives the same OuterNavSelectedIndex. -->
-      <Border Grid.Column="0"
+      <Border Grid.Column="0" Name="Sidebar" Width="240" ZIndex="2" HorizontalAlignment="Left"
               Background="{DynamicResource AppSurface1}"
               BorderBrush="{DynamicResource AppBorder0}"
               BorderThickness="0,0,1,0">
@@ -359,64 +401,46 @@
               <!-- PadForge-inspired slot overview: the dashboard answers
                    what each virtual controller is, what drives it, and
                    whether it is ready before asking the user to inspect a
-                   full live controller surface. Clicking a card opens that
+                   full live controller surface. Configure opens that
                    exact slot's focused configuration. -->
               <StackPanel Spacing="9" IsVisible="{Binding SlotsPanel.Slots.Count}">
-                <!--
-                    Header only. "Use a phone" moved to Devices > Physical
-                    devices > Add phone, where a phone becomes a device like
-                    any other; "Copy OBS layout" moved onto each controller
-                    panel below, so the link names that controller instead of
-                    whichever one is first; adding a controller lives in the
-                    sidebar.
-                -->
-                <TextBlock Text="{DynamicResource Ui.SidebarVirtualHeader}" Classes="sectionLabel" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.SidebarAddController}"
+                          Command="{Binding AddVirtualControllerCommand}" IsEnabled="{Binding SlotsPanel.CanCreate}" />
+                  <TextBlock Text="{DynamicResource Ui.SidebarVirtualHeader}" Classes="sectionLabel" VerticalAlignment="Center" />
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding SlotsPanel.Slots}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <WrapPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Button Width="228" MinHeight="116" Margin="0,0,10,10" Padding="0"
-                              Background="Transparent" BorderThickness="0"
-                              HorizontalContentAlignment="Stretch"
-                              Command="{Binding #ShellRoot.DataContext.OpenVirtualControllerCommand}"
-                              CommandParameter="{Binding Id}">
-                        <Border Classes="card" Padding="12" BorderBrush="{Binding StatusBrush}"
-                                HorizontalAlignment="Stretch">
-                          <StackPanel Spacing="7">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                              <Border Grid.Column="0" Width="30" Height="30" CornerRadius="7"
-                                      Background="{DynamicResource AppAccentSoft}">
-                                <TextBlock Text="{Binding OutputIcon}" FontSize="10" FontWeight="Bold"
-                                           Foreground="{DynamicResource AppAccent}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                              </Border>
-                              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding SlotLabel}" Classes="sectionLabel" />
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" />
-                              </StackPanel>
-                              <Border Grid.Column="2" CornerRadius="12" MinWidth="58" Height="24"
-                                      Padding="8,0" VerticalAlignment="Center"
-                                      BorderBrush="{Binding StatusBrush}" BorderThickness="1">
-                                <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}"
-                                           FontSize="9" FontWeight="SemiBold" TextAlignment="Center"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                              </Border>
-                            </Grid>
-                            <TextBlock Text="{Binding KindLabel}" FontSize="11"
-                                       Foreground="{DynamicResource AppAccentHover}"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding DeviceSummary}" Classes="hint"
-                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                            <TextBlock Text="{Binding ProfileSummary}" FontSize="10"
+                      <Border Classes="card" Padding="16,12" Margin="0,0,0,6">
+                        <Grid ColumnDefinitions="Auto,*,1.2*,Auto" ColumnSpacing="16">
+                          <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AppAccentSoft}">
+                            <TextBlock Text="{Binding OutputIcon}" FontWeight="Bold" Foreground="{DynamicResource AppAccent}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
+                                       ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding KindLabel}" Foreground="{DynamicResource AppAccentHover}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DeviceSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DeviceSummary}" />
+                            <TextBlock Text="{Binding ProfileSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ProfileSummary}"
                                        Foreground="{DynamicResource AppForegroundDim}" />
                           </StackPanel>
-                        </Border>
-                      </Button>
+                          <WrapPanel Grid.Column="3" MaxWidth="365" VerticalAlignment="Center">
+                            <CheckBox Content="{DynamicResource Ui.SlotsEnabledLabel}" Margin="0,0,12,0"
+                                      ToolTip.Tip="{DynamicResource Ui.UiTurnThisControllerOffWithoutDeletingIt}"
+                                      IsChecked="{Binding Enabled, Mode=OneWay}" VerticalAlignment="Center"
+                                      Command="{Binding #ShellRoot.DataContext.ToggleOutputCommand}" CommandParameter="{Binding Id}" />
+                            <Button Classes="ghost" Content="{DynamicResource Ui.OpenControlEditorButton}" Margin="0,0,8,2"
+                                    Command="{Binding #ShellRoot.DataContext.OpenVirtualControllerCommand}" CommandParameter="{Binding Id}" />
+                            <Button Classes="primary" Content="{DynamicResource Ui.UiSharedPlay}"
+                                    Command="{Binding #ShellRoot.DataContext.OpenSharedPlayCommand}" CommandParameter="{Binding Id}" />
+                          </WrapPanel>
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -454,7 +478,12 @@
                   <TextBlock Text="{Binding NoControllerConnectedLabel}"
                              FontSize="15" FontWeight="SemiBold"
                              Foreground="{DynamicResource AppForegroundDim}"
-                             HorizontalAlignment="Center" />
+                             HorizontalAlignment="Center" TextWrapping="Wrap" />
+                  <WrapPanel HorizontalAlignment="Center">
+                    <Button Classes="primary" Content="{DynamicResource Ui.SidebarWalkthrough}" Command="{Binding OpenWalkthroughCommand}" Margin="4" />
+                    <Button Content="{DynamicResource Ui.DevicesTab}" Click="OpenDevices" Margin="4" />
+                    <Button Content="{DynamicResource Ui.SidebarAddPhone}" Command="{Binding AddPhoneCommand}" Margin="4" />
+                  </WrapPanel>
                 </StackPanel>
               </Border>
 
@@ -707,104 +736,95 @@
               </StackPanel>
             </Border>
 
-            <Grid Grid.Row="1" ColumnSpacing="14">
-              <Grid.ColumnDefinitions>
-                <!-- Was a hard 440. A fixed pane cannot give any width
-                     back when the window approaches its minimum, which
-                     left the rule editor to the right of it clipped
-                     rather than merely narrow. Star sizing with a floor
-                     keeps the overview readable while letting the
-                     editor claim the surplus on a wide screen.
-
-                     The 654 floor is what MappingEditorView needs for
-                     its own two panes; see the sizing note on the
-                     Window element. -->
-                <ColumnDefinition Width="0.85*" MinWidth="320" />
-                <ColumnDefinition Width="1.6*" MinWidth="654" />
-              </Grid.ColumnDefinitions>
-              <Border Grid.Column="0" Classes="panel" Padding="18,16">
-                <Grid RowDefinitions="Auto,*" RowSpacing="12">
-                  <StackPanel Grid.Row="0" Spacing="4">
-                    <TextBlock Text="{Binding MappingOverviewLabel}"
-                               FontSize="15" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AppForeground}" />
-                    <TextBlock Text="{Binding MappingOverviewSubtitle}"
-                               FontSize="12" Foreground="{DynamicResource AppForegroundDim}"
-                               TextWrapping="Wrap" />
-                  </StackPanel>
-                  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="10">
-                      <TextBlock Text="{Binding NoMappingCardsText}"
-                                 Classes="hint"
-                                 IsVisible="{Binding HasNoControlConfigurationCards}" />
-                      <ItemsControl ItemsSource="{Binding ControlConfigurationCards}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Border Classes="inset" Padding="14,12" Margin="0,0,0,10">
-                              <StackPanel Spacing="10">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                  <StackPanel Spacing="3">
-                                    <TextBlock Text="{Binding Title}" FontSize="13.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AppForeground}" />
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="11"
-                                               Foreground="{DynamicResource AppForegroundDim}"
-                                               TextWrapping="Wrap" />
-                                  </StackPanel>
-                                  <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right">
-                                    <Border Classes="chip">
-                                      <TextBlock Text="{Binding RuleCountText}" FontSize="10"
-                                                 FontWeight="Bold"
-                                                 Foreground="{DynamicResource AppAccent}" />
-                                    </Border>
-                                    <Button Classes="ghost" Padding="10,6"
-                                            Command="{Binding $parent[ItemsControl].DataContext.OpenControlEditorCommand}"
-                                            CommandParameter="{Binding SelectionKey}"
-                                            Content="{Binding $parent[ItemsControl].DataContext.OpenControlEditorButtonLabel}" />
-                                  </StackPanel>
-                                </Grid>
-                                <ItemsControl ItemsSource="{Binding Entries}">
-                                  <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                      <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,6"
-                                              Background="{DynamicResource AppSurface1}"
-                                              BorderBrush="{DynamicResource AppBorder0}" BorderThickness="1">
-                                        <Grid ColumnDefinitions="4,Auto,*" ColumnSpacing="10">
-                                          <Border Grid.Column="0" Width="4" CornerRadius="999"
-                                                  Background="{Binding AccentColor}" />
-                                          <TextBlock Grid.Column="1" Text="{Binding Label}"
-                                                     FontSize="10.5" FontWeight="SemiBold"
-                                                     Foreground="{DynamicResource AppForeground}"
-                                                     VerticalAlignment="Center" />
-                                          <!-- MaxLines + ellipsis, not MaxHeight:
-                                               a height cap crops the third line
-                                               through the middle of the glyphs,
-                                               which reads as a rendering fault
-                                               rather than as truncation. -->
-                                          <TextBlock Grid.Column="2" Text="{Binding Value}"
-                                                     FontSize="11.5"
-                                                     Foreground="{DynamicResource AppForeground}"
-                                                     TextWrapping="Wrap" MaxLines="2"
-                                                     TextTrimming="CharacterEllipsis"
-                                                     ToolTip.Tip="{Binding Value}" />
-                                        </Grid>
-                                      </Border>
-                                    </DataTemplate>
-                                  </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                              </StackPanel>
-                            </Border>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
+            <DockPanel Grid.Row="1">
+              <ToggleButton DockPanel.Dock="Top" Name="OverviewToggle" Click="ToggleOverview"
+                            HorizontalAlignment="Left" IsVisible="False" Margin="0,0,0,6"
+                            Content="{Binding MappingOverviewLabel}" />
+              <Grid Name="ProfilePanes" SizeChanged="ProfilePanesResized" ColumnDefinitions="0.85*,1.6*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="panel" Padding="18,16">
+                  <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <StackPanel Grid.Row="0" Spacing="4">
+                      <TextBlock Text="{Binding MappingOverviewLabel}"
+                                 FontSize="15" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource AppForeground}" />
+                      <TextBlock Text="{Binding MappingOverviewSubtitle}"
+                                 FontSize="12" Foreground="{DynamicResource AppForegroundDim}"
+                                 TextWrapping="Wrap" />
                     </StackPanel>
-                  </ScrollViewer>
-                </Grid>
-              </Border>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                      <StackPanel Spacing="10">
+                        <TextBlock Text="{Binding NoMappingCardsText}"
+                                   Classes="hint"
+                                   IsVisible="{Binding HasNoControlConfigurationCards}" />
+                        <ItemsControl ItemsSource="{Binding ControlConfigurationCards}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <Border Classes="inset" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel Spacing="10">
+                                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="3">
+                                      <TextBlock Text="{Binding Title}" FontSize="13.5"
+                                                 FontWeight="SemiBold"
+                                                 Foreground="{DynamicResource AppForeground}" />
+                                      <TextBlock Text="{Binding Subtitle}" FontSize="11"
+                                                 Foreground="{DynamicResource AppForegroundDim}"
+                                                 TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right">
+                                      <Border Classes="chip">
+                                        <TextBlock Text="{Binding RuleCountText}" FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AppAccent}" />
+                                      </Border>
+                                      <Button Classes="ghost" Padding="10,6"
+                                              Command="{Binding $parent[ItemsControl].DataContext.OpenControlEditorCommand}"
+                                              CommandParameter="{Binding SelectionKey}"
+                                              Content="{Binding $parent[ItemsControl].DataContext.OpenControlEditorButtonLabel}" />
+                                    </StackPanel>
+                                  </Grid>
+                                  <ItemsControl ItemsSource="{Binding Entries}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate>
+                                        <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,6"
+                                                Background="{DynamicResource AppSurface1}"
+                                                BorderBrush="{DynamicResource AppBorder0}" BorderThickness="1">
+                                          <Grid ColumnDefinitions="4,Auto,*" ColumnSpacing="10">
+                                            <Border Grid.Column="0" Width="4" CornerRadius="999"
+                                                    Background="{Binding AccentColor}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}"
+                                                       FontSize="10.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AppForeground}"
+                                                       VerticalAlignment="Center" />
+                                            <!-- MaxLines + ellipsis, not MaxHeight:
+                                                 a height cap crops the third line
+                                                 through the middle of the glyphs,
+                                                 which reads as a rendering fault
+                                                 rather than as truncation. -->
+                                            <TextBlock Grid.Column="2" Text="{Binding Value}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource AppForeground}"
+                                                       TextWrapping="Wrap" MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Value}" />
+                                          </Grid>
+                                        </Border>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </StackPanel>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </Grid>
+                </Border>
 
-              <views:MappingEditorView Grid.Column="1"
-                                       DataContext="{Binding MappingEditor}" />
-            </Grid>
+                <views:MappingEditorView Grid.Column="1"
+                                         DataContext="{Binding MappingEditor}" />
+              </Grid>
+            </DockPanel>
           </Grid>
         </TabItem>
 
@@ -1317,7 +1337,7 @@
                  Touchpad tab only exists for slots whose hardware has a
                  touch surface, and a section that silently appears and
                  disappears part-way down a scroll reads as a glitch. -->
-            <TabControl Grid.Row="2" IsVisible="{Binding HasSelectedSlot}"
+            <TabControl Grid.Row="2" IsVisible="{Binding HasSelectedSlot}" SelectedIndex="{Binding DetailTabIndex, Mode=TwoWay}"
                         ClipToBounds="True">
                 <!--
                     Preview, device/profile assignment and mappings, together.
@@ -1763,6 +1783,8 @@
                             <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{DynamicResource Ui.UiTcpPort}" Text="{Binding Port}" PlaceholderText="{DynamicResource Ui.UiTcpPort}" IsEnabled="{Binding !Linked}"/>
                           </Grid>
                           <TextBox AutomationProperties.Name="{DynamicResource Ui.UiInvite}" Text="{Binding Invite}" PlaceholderText="{DynamicResource Ui.UiInvite}" IsReadOnly="{Binding Linked}"/>
+                          <CheckBox IsVisible="{Binding TemplateEditor.DemoPreview}" IsChecked="{Binding TemplateEditor.DemoPreview}"
+                                    Content="{DynamicResource Ui.TemplateDemoPreviewLabel}" />
                           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !TemplateEditor.DemoPreview}">
                             <Button Command="{Binding HostCommand}" Content="{DynamicResource Ui.UiStartHost}" IsVisible="{Binding !Linked}" IsEnabled="{Binding SlotEnabled}"/>
                             <Button Command="{Binding JoinCommand}" Content="{DynamicResource Ui.UiJoinHost}" IsVisible="{Binding !Linked}" IsEnabled="{Binding SlotEnabled}"/>

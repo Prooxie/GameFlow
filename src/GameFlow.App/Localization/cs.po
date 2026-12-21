@@ -1795,15 +1795,6 @@ msgstr "Co vidí hry"
 msgid "UiWhereToGoNext"
 msgstr "Další kroky"
 
-msgid "UiDashboardYourPadAndTheVirtualOneSideBy"
-msgstr "Přehled: sledujte živý vstup a výstup."
-
-msgid "UiProfilesRemappingAutofireStickShapingAndMacros"
-msgstr "Profily: přemapování, automatická střelba, odezva páček a makra."
-
-msgid "UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble"
-msgstr "Zařízení: přiřaďte vstupy a upravte nastavení ovladačů."
-
 msgid "UiNone"
 msgstr "Žádné"
 
@@ -3059,3 +3050,12 @@ msgstr "Pro získání odkazu OBS spusťte webový server."
 
 msgid "UiOverlayCopied"
 msgstr "Odkaz zkopírován. Vložte ho v OBS do zdroje Prohlížeč."
+
+msgid "UiToggleMenu"
+msgstr "Zobrazit nebo skrýt navigaci"
+
+msgid "UiActivity"
+msgstr "Aktivita"
+
+msgid "UiNoActivity"
+msgstr "Žádné nedávné zprávy"

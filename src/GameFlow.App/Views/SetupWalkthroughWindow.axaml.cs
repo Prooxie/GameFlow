@@ -64,6 +64,33 @@ public partial class SetupWalkthroughWindow : Window
         }
     }
 
+    private void FinishAtDashboard(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Finish(shell => shell.OuterNavSelectedIndex = ShellViewModel.OuterNavDashboard);
+
+    private void FinishAtProfiles(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Finish(shell => shell.OpenMappingsCommand.Execute(null));
+
+    private void FinishAtDevices(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Finish(shell =>
+        {
+            if (DataContext is SetupWalkthroughViewModel { CreatedSlotId: { } id })
+                shell.OpenVirtualControllerCommand.Execute(id);
+            else
+            {
+                shell.OuterNavSelectedIndex = ShellViewModel.OuterNavDevices;
+                shell.DevicesSubTabIndex = ShellViewModel.DevicesSubTabVirtual;
+            }
+        });
+
+    private void FinishAtSharedPlay(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        Finish(shell => shell.OpenSharedPlayCommand.Execute((DataContext as SetupWalkthroughViewModel)?.CreatedSlotId));
+
+    private void Finish(Action<ShellViewModel> navigate)
+    {
+        if (Owner is ShellWindow { DataContext: ShellViewModel shell }) navigate(shell);
+        Close(true);
+    }
+
     private void OnFinished(object? sender, EventArgs e) => Close(true);
 
     private void OnClosed(object? sender, EventArgs e)

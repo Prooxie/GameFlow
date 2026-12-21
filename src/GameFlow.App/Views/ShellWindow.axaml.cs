@@ -35,10 +35,66 @@ public partial class ShellWindow : Window
         this.services = services;
         InitializeComponent();
 
+        sidebar = this.FindControl<Border>("Sidebar")!;
+        var navigation = this.FindControl<TabControl>("OuterNavTabs")!;
+        navigation.SelectionChanged += (sender, e) =>
+        {
+            if (ReferenceEquals(e.Source, navigation) && Bounds.Width < 1150) sidebar.IsVisible = false;
+        };
+        SizeChanged += (_, e) =>
+        {
+            if ((e.NewSize.Width < 1150) != (e.PreviousSize.Width < 1150) || e.PreviousSize.Width == 0)
+            {
+                var compact = e.NewSize.Width < 1150;
+                sidebar.IsVisible = !compact;
+                Grid.SetColumnSpan(navigation, compact ? 2 : 1);
+                Grid.SetColumn(navigation, compact ? 0 : 1);
+            }
+        };
         refreshFrame = RefreshFrame;
         Opened += OnOpened;
         Closing += OnClosing;
         Closed += OnClosed;
+    }
+
+    private readonly Border sidebar;
+
+    private void ProfilePanesResized(object? sender, Avalonia.Controls.SizeChangedEventArgs e)
+    {
+        if (sender is Grid panes) LayoutProfile(panes, e.NewSize.Width);
+    }
+
+    private void ToggleOverview(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var panes = this.FindControl<Grid>("ProfilePanes")!;
+        LayoutProfile(panes, panes.Bounds.Width);
+    }
+
+    private void LayoutProfile(Grid panes, double width)
+    {
+        var toggle = this.FindControl<Avalonia.Controls.Primitives.ToggleButton>("OverviewToggle")!;
+        var compact = width < 1000;
+        toggle.IsVisible = compact;
+        var overview = compact && toggle.IsChecked == true;
+        panes.Children[0].IsVisible = !compact || overview;
+        panes.Children[1].IsVisible = !overview;
+        panes.ColumnSpacing = compact ? 0 : 14;
+        panes.ColumnDefinitions[0].Width = compact && !overview ? new GridLength(0) : new GridLength(0.85, GridUnitType.Star);
+        panes.ColumnDefinitions[1].Width = overview ? new GridLength(0) : new GridLength(1.6, GridUnitType.Star);
+    }
+
+    private void ToggleSidebar(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        sidebar.IsVisible = !sidebar.IsVisible;
+
+    private void ClearActivity(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        shellViewModel?.ClearActivity();
+
+    private void OpenDevices(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (shellViewModel is null) return;
+        this.FindControl<Button>("ActivityButton")?.Flyout?.Hide();
+        shellViewModel.DevicesSubTabIndex = ShellViewModel.DevicesSubTabPhysical;
+        shellViewModel.OuterNavSelectedIndex = ShellViewModel.OuterNavDevices;
     }
 
     private void InitializeComponent()

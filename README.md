@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**Release 1.3.1** · Development builds use **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**Release 1.3.1** · **1.4.0 development preview** on **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -126,6 +126,15 @@ A temporary UI stall no longer lowers the dashboard rate for several seconds.
 The dashboard refresh setting remains an upper limit. Automatic mode follows the detected display rate, with a 60 Hz fallback.
 The display and compositor determine the actual presentation rate.
 OBS retains its separate snapshot and browser rendering path.
+
+## Dashboard in the 1.4.0 development build
+
+The desktop screenshots below show the development build. The current download is 1.3.1.
+
+- Each dashboard row shows the controller, input devices, profile and output status. Use **Configure** or **Shared play** to open that controller directly. Clearing **Enabled** stops its output and disconnects its remote session.
+- **Activity** shows input provider and controller status, plus the last 30 device changes and status messages. The history stays in memory. Choose **Clear** to remove it.
+- Use the menu beside the logo to show or hide navigation. Narrow windows start with navigation hidden. In Profiles, use **Mapped controls overview** to switch between the overview and the editor.
+- After setup, go straight to the dashboard, profiles, controller settings or shared play.
 
 ## Quick start
 

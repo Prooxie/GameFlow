@@ -8,16 +8,9 @@
         Title="{DynamicResource Ui.UiSetUpYourFirstController}"
         Width="900" Height="660"
         MinWidth="640" MinHeight="520"
-        CanResize="False"
+        CanResize="True"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppSurface0}">
-
-  <!--
-      Fixed size and CenterOwner on purpose: this is a linear, four-step
-      task with one decision in it, and every step is authored to fit.
-      A resizable wizard invites the user to hunt for content that is not
-      off-screen.
-  -->
 
   <Border Background="{DynamicResource AppSurface1}"
           BorderBrush="{DynamicResource AppBorder0}"
@@ -32,6 +25,8 @@
         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
           <TextBlock Grid.Column="0" Text="{Binding StepNumberLabel}"
                      Classes="sectionLabel" VerticalAlignment="Center" />
+          <ProgressBar Grid.Column="1" Height="5" VerticalAlignment="Center"
+                       Minimum="0" Maximum="5" Value="{Binding StepIndex, Mode=OneWay}" />
           <Button Grid.Column="2" Classes="ghost" Content="{DynamicResource Ui.UiBack}"
                   Command="{Binding BackCommand}" />
           <Button Grid.Column="3" Classes="primary" Padding="22,9"
@@ -254,47 +249,53 @@
           </StackPanel>
 
           <!-- ═══ 6. Both layouts, side by side ═══════════════════════ -->
-          <StackPanel Spacing="12" IsVisible="{Binding IsReviewStep}">
-            <TextBlock Text="{DynamicResource Ui.UiYouAreSetUp}" FontSize="20" FontWeight="Bold"
-                       Foreground="{DynamicResource AppForeground}" />
-            <TextBlock Classes="hint"
-                       Text="{DynamicResource Ui.UiYourControllerOnTheLeftWhatGamesSeeOn}" />
-
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-              <StackPanel Grid.Column="0" Spacing="6">
-                <TextBlock Text="{DynamicResource Ui.UiYourController}" Classes="sectionLabel" />
-                <Border Classes="inset" Padding="8" Height="286">
-                  <views:ControllerSurface DataContext="{Binding PhysicalPreview}" />
-                </Border>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="6">
-                <TextBlock Text="{DynamicResource Ui.UiWhatGamesSee}" Classes="sectionLabel" />
-                <Border Classes="inset" Padding="8" Height="286">
-                  <views:ControllerSurface DataContext="{Binding VirtualPreview}" />
-                </Border>
-              </StackPanel>
-            </Grid>
-
-            <Border Classes="inset" Padding="16,14">
-              <StackPanel Spacing="8">
-                <TextBlock Text="✓" FontSize="20"
-                           Foreground="{DynamicResource Semantic.Success}" />
-                <TextBlock Text="{Binding SummaryMessage}" TextWrapping="Wrap"
-                           FontSize="13" LineHeight="19"
-                           Foreground="{DynamicResource AppForeground}" />
-              </StackPanel>
-            </Border>
-
-            <StackPanel Spacing="8">
-              <TextBlock Text="{DynamicResource Ui.UiWhereToGoNext}" Classes="sectionLabel" />
-              <TextBlock Classes="hint"
-                         Text="{DynamicResource Ui.UiDashboardYourPadAndTheVirtualOneSideBy}" />
-              <TextBlock Classes="hint"
-                         Text="{DynamicResource Ui.UiProfilesRemappingAutofireStickShapingAndMacros}" />
-              <TextBlock Classes="hint"
-                         Text="{DynamicResource Ui.UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble}" />
+          <Panel IsVisible="{Binding IsReviewStep}">
+            <StackPanel Spacing="14" IsVisible="{Binding !SetupSucceeded}">
+              <TextBlock Text="{Binding SummaryMessage}" TextWrapping="Wrap" FontSize="16" />
+              <Button Content="{DynamicResource Ui.DevicesTab}" Click="FinishAtDevices" />
             </StackPanel>
-          </StackPanel>
+            <StackPanel Spacing="12" IsVisible="{Binding SetupSucceeded}">
+              <TextBlock Text="{DynamicResource Ui.UiYouAreSetUp}" FontSize="20" FontWeight="Bold"
+                         Foreground="{DynamicResource AppForeground}" />
+              <TextBlock Classes="hint"
+                         Text="{DynamicResource Ui.UiYourControllerOnTheLeftWhatGamesSeeOn}" />
+
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="6">
+                  <TextBlock Text="{DynamicResource Ui.UiYourController}" Classes="sectionLabel" />
+                  <Border Classes="inset" Padding="8" Height="286">
+                    <views:ControllerSurface DataContext="{Binding PhysicalPreview}" />
+                  </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <TextBlock Text="{DynamicResource Ui.UiWhatGamesSee}" Classes="sectionLabel" />
+                  <Border Classes="inset" Padding="8" Height="286">
+                    <views:ControllerSurface DataContext="{Binding VirtualPreview}" />
+                  </Border>
+                </StackPanel>
+              </Grid>
+
+              <Border Classes="inset" Padding="16,14">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="✓" FontSize="20"
+                             Foreground="{DynamicResource Semantic.Success}" />
+                  <TextBlock Text="{Binding SummaryMessage}" TextWrapping="Wrap"
+                             FontSize="13" LineHeight="19"
+                             Foreground="{DynamicResource AppForeground}" />
+                </StackPanel>
+              </Border>
+
+              <StackPanel Spacing="8">
+                <TextBlock Text="{DynamicResource Ui.UiWhereToGoNext}" Classes="sectionLabel" />
+                <WrapPanel>
+                  <Button Content="{DynamicResource Ui.DashboardTab}" Click="FinishAtDashboard" Margin="0,0,8,6" />
+                  <Button Content="{DynamicResource Ui.ProfilesTab}" Click="FinishAtProfiles" Margin="0,0,8,6" />
+                  <Button Content="{DynamicResource Ui.OpenControlEditorButton}" Click="FinishAtDevices" Margin="0,0,8,6" />
+                  <Button Content="{DynamicResource Ui.UiSharedPlay}" Click="FinishAtSharedPlay" Margin="0,0,8,6" />
+                </WrapPanel>
+              </StackPanel>
+            </StackPanel>
+          </Panel>
 
         </Panel>
       </ScrollViewer>

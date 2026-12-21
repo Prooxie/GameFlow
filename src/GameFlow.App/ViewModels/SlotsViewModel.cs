@@ -531,6 +531,16 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
         finally { Starting = false; }
     }
 
+    // Physical positions in the detail TabControl, including the optional touchpad tab.
+    public const int ControllerTab = 0;
+    public const int SharedPlayTab = 3;
+
+    public int DetailTabIndex
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
     public bool HasSelectedSlot => SelectedSlot is not null;
     public bool HasAssignedDevices => AssignedDevices.Count > 0;
     public bool HasAvailableDevices => AvailableDevices.Count > 0;

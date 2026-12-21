@@ -681,19 +681,19 @@ msgid "OutputProviderWindowsMidiOutDescription"
 msgstr "Emituje zdarzenia MIDI z aktywności gamepada. Szkielet — wymaga Windows MIDI Services i mapowania w profilu."
 
 msgid "CommonRefresh"
-msgstr "Refresh"
+msgstr "Odśwież"
 
 msgid "DashboardBackgroundLabel"
 msgstr "Tło"
 
 msgid "DevicesActiveDevice"
-msgstr "Active device"
+msgstr "Aktywne urządzenie"
 
 msgid "DevicesEmptyList"
 msgstr "Nie znaleziono urządzeń. Podłącz urządzenie i odśwież."
 
 msgid "DevicesHardwareId"
-msgstr "Hardware ID"
+msgstr "Identyfikator sprzętu"
 
 msgid "DevicesInputLiveLabel"
 msgstr "Wejście (na żywo):"
@@ -711,19 +711,19 @@ msgid "DevicesNoSelection"
 msgstr "Wybierz urządzenie, aby zobaczyć szczegóły."
 
 msgid "DevicesOnlineTotal"
-msgstr " online of "
+msgstr " online z "
 
 msgid "DevicesProduct"
-msgstr "Product: "
+msgstr "Produkt: "
 
 msgid "DevicesTab"
-msgstr "Devices"
+msgstr "Urządzenia"
 
 msgid "DevicesTitle"
-msgstr "Input Devices"
+msgstr "Urządzenia wejściowe"
 
 msgid "DevicesTotal"
-msgstr " total"
+msgstr " łącznie"
 
 msgid "DevicesVIDPID"
 msgstr "VID:PID "
@@ -768,7 +768,7 @@ msgid "RuleKindRuleToggleDescription"
 msgstr "Włącza lub wyłącza inne reguły przyciskiem."
 
 msgid "RuleKindRuleToggleLabel"
-msgstr "Rule Toggle"
+msgstr "Przełącz regułę"
 
 msgid "StyleLabelArcade"
 msgstr "Arcade layout"
@@ -813,28 +813,28 @@ msgid "ProviderStatus_NoControllerSelected"
 msgstr "Nie wybrano kontrolera. Wybór automatyczny użyje pierwszego wykrytego urządzenia."
 
 msgid "MEV_SectionTriggerButton"
-msgstr "TRIGGER BUTTON"
+msgstr "Przycisk wyzwalający"
 
 msgid "MEV_SectionTriggerButtonHold"
 msgstr "Przytrzymaj, aby powtarzać"
 
 msgid "MEV_SectionOutputButton"
-msgstr "OUTPUT BUTTON"
+msgstr "Przycisk wyjściowy"
 
 msgid "MEV_SectionSourceStick"
-msgstr "SOURCE STICK"
+msgstr "Drążek źródłowy"
 
 msgid "MEV_SectionTargetStick"
-msgstr "TARGET STICK"
+msgstr "Drążek docelowy"
 
 msgid "MEV_SectionCaptureStick"
-msgstr "CAPTURE STICK"
+msgstr "Przechwytywany drążek"
 
 msgid "MEV_SectionOutputStick"
-msgstr "OUTPUT STICK"
+msgstr "Drążek wyjściowy"
 
 msgid "MEV_SectionDeadzone"
-msgstr "DEADZONE"
+msgstr "Martwa strefa"
 
 msgid "MEV_SectionFullAt"
 msgstr "Pełne wyjście przy"
@@ -843,25 +843,25 @@ msgid "MEV_SectionActivationDeadzone"
 msgstr "Martwa strefa aktywacji"
 
 msgid "MEV_SectionActivationFullAt"
-msgstr "ACTIVATION FULL AT"
+msgstr "Pełna aktywacja przy"
 
 msgid "MEV_SectionActivationButton"
 msgstr "Przytrzymaj, aby zamrozić"
 
 msgid "MEV_SectionBlendMode"
-msgstr "BLEND MODE"
+msgstr "Tryb łączenia"
 
 msgid "MEV_SectionSequenceSteps"
 msgstr "Kroki powtarzane przy przytrzymaniu"
 
 msgid "MEV_SectionStepTarget"
-msgstr "TARGET"
+msgstr "Cel"
 
 msgid "MEV_SectionScript"
-msgstr "SCRIPT"
+msgstr "Skrypt"
 
 msgid "MEV_SectionTargetControlKey"
-msgstr "TARGET CONTROL KEY"
+msgstr "Sterowanie docelowe"
 
 msgid "MEV_SuppressRawAfterShaping"
 msgstr "Używaj tej gałki tylko jako źródła dla innych reguł"
@@ -882,13 +882,13 @@ msgid "MEV_PulseWhileFrozen"
 msgstr "Automatyczny ogień podczas zamrożenia"
 
 msgid "MEV_EditButton"
-msgstr "Edit"
+msgstr "Edytuj"
 
 msgid "MEV_DeleteButton"
-msgstr "Delete"
+msgstr "Usuń"
 
 msgid "MEV_AddStep"
-msgstr "+ Add step"
+msgstr "+ Dodaj krok"
 
 msgid "MEV_NoStepsYet"
 msgstr "Dodaj co najmniej jeden krok."
@@ -900,28 +900,28 @@ msgid "MEV_HintFullAt"
 msgstr "Tutaj wyjście osiąga 100%."
 
 msgid "SidebarPhysicalHeader"
-msgstr "PHYSICAL DEVICES"
+msgstr "URZĄDZENIA FIZYCZNE"
 
 msgid "SidebarVirtualHeader"
 msgstr "Kontrolery wirtualne"
 
 msgid "DevicesPhysicalTabHeader"
-msgstr "Physical devices"
+msgstr "Urządzenia fizyczne"
 
 msgid "DevicesVirtualTabHeader"
 msgstr "Kontrolery wirtualne"
 
 msgid "SlotsAddControllerLabel"
-msgstr "Add controller"
+msgstr "Dodaj kontroler"
 
 msgid "SlotsEnabledLabel"
-msgstr "Enabled"
+msgstr "Włączony"
 
 msgid "SlotsDeleteLabel"
-msgstr "Delete"
+msgstr "Usuń"
 
 msgid "MappedControlRemapTitle"
-msgstr "Remap"
+msgstr "Przypisz ponownie"
 
 msgid "MappedControlAutofireTitle"
 msgstr "Autofire"
@@ -930,55 +930,55 @@ msgid "MappedControlStickThresholdTitle"
 msgstr "Martwa strefa i próg"
 
 msgid "MappedControlStickAutofireTitle"
-msgstr "Stick autofire"
+msgstr "Autostrzał drążka"
 
 msgid "MappedControlFreezeDirectionTitle"
-msgstr "Freeze direction"
+msgstr "Zablokuj kierunek"
 
 msgid "MappedControlScriptTitle"
-msgstr "Script"
+msgstr "Skrypt"
 
 msgid "MappedControlGenericTitle"
-msgstr "Rule"
+msgstr "Reguła"
 
 msgid "RuleModeModify"
-msgstr "modify"
+msgstr "zmień"
 
 msgid "RuleModePassthrough"
-msgstr "passthrough"
+msgstr "przekaż"
 
 msgid "RuleModeIgnore"
-msgstr "ignore"
+msgstr "ignoruj"
 
 msgid "MappedControlDeadzoneWord"
-msgstr "deadzone"
+msgstr "martwa strefa"
 
 msgid "MappedControlFullWord"
-msgstr "full"
+msgstr "pełne"
 
 msgid "MappedControlCaptureWord"
-msgstr "capture"
+msgstr "przechwyć"
 
 msgid "MappedControlSuppressSource"
-msgstr "suppress src"
+msgstr "blokuj źródło"
 
 msgid "MappedControlSuppressRaw"
-msgstr "suppress raw"
+msgstr "blokuj surowe dane"
 
 msgid "MappedControlSuppressButton"
-msgstr "suppress btn"
+msgstr "blokuj przycisk"
 
 msgid "MappedControlSuppressStick"
-msgstr "suppress stick"
+msgstr "blokuj drążek"
 
 msgid "MappedControlScriptPlaceholder"
-msgstr "Script placeholder"
+msgstr "Miejsce na skrypt"
 
 msgid "StickLeftLabel"
-msgstr "Left stick"
+msgstr "Lewy drążek"
 
 msgid "StickRightLabel"
-msgstr "Right stick"
+msgstr "Prawy drążek"
 
 msgid "MappedControlHintStickClick"
 msgstr "Naciśnięcie drążka: przepuszczanie, ignorowanie, mapowanie, autoogień lub skrypt."
@@ -990,19 +990,19 @@ msgid "MappedControlHintButton"
 msgstr "Przycisk: przepuszczanie, ignorowanie, mapowanie, autoogień lub skrypt."
 
 msgid "MEV_HoldMs"
-msgstr "HOLD ms"
+msgstr "Przytrzymanie (ms)"
 
 msgid "MEV_ReleaseMs"
-msgstr "RELEASE ms"
+msgstr "Zwolnienie (ms)"
 
 msgid "MEV_DelayMs"
-msgstr "DELAY ms"
+msgstr "Opóźnienie (ms)"
 
 msgid "MEV_SectionTriggerButtonToggle"
 msgstr "Naciśnij, aby przełączyć"
 
 msgid "MEV_SectionRulesToToggle"
-msgstr "RULES TO TOGGLE"
+msgstr "Reguły do przełączania"
 
 msgid "MEV_ToggleHint"
 msgstr "Każde wciśnięcie włącza lub wyłącza zaznaczone reguły."
@@ -1011,13 +1011,13 @@ msgid "MEV_NoOtherRules"
 msgstr "Nie ma jeszcze innych reguł."
 
 msgid "MEV_SectionTiming"
-msgstr "TIMING"
+msgstr "Czas"
 
 msgid "MEV_TimingHold"
-msgstr "HOLD"
+msgstr "Przytrzymanie"
 
 msgid "MEV_TimingRelease"
-msgstr "RELEASE"
+msgstr "Zwolnienie"
 
 msgid "MEV_HintHold"
 msgstr "Jak długo trwa każde wciśnięcie."
@@ -1794,15 +1794,6 @@ msgstr "Co widzą gry"
 
 msgid "UiWhereToGoNext"
 msgstr "Następne kroki"
-
-msgid "UiDashboardYourPadAndTheVirtualOneSideBy"
-msgstr "Przegląd: porównuj wejście i wyjście na żywo."
-
-msgid "UiProfilesRemappingAutofireStickShapingAndMacros"
-msgstr "Profile: mapowanie, automatyczny ogień, reakcja drążków i makra."
-
-msgid "UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble"
-msgstr "Urządzenia: przypisz wejścia i dostosuj kontrolery."
 
 msgid "UiNone"
 msgstr "Brak"
@@ -3059,3 +3050,12 @@ msgstr "Uruchom serwer WWW, aby uzyskać link do OBS."
 
 msgid "UiOverlayCopied"
 msgstr "Skopiowano link. Wklej go w źródle Przeglądarka w OBS."
+
+msgid "UiToggleMenu"
+msgstr "Pokaż lub ukryj nawigację"
+
+msgid "UiActivity"
+msgstr "Aktywność"
+
+msgid "UiNoActivity"
+msgstr "Brak nowych wiadomości"

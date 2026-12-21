@@ -681,19 +681,19 @@ msgid "OutputProviderWindowsMidiOutDescription"
 msgstr "Выдаёт MIDI-события из активности геймпада. Заглушка — требуется Windows MIDI Services и сопоставление в профиле."
 
 msgid "CommonRefresh"
-msgstr "Refresh"
+msgstr "Обновить"
 
 msgid "DashboardBackgroundLabel"
 msgstr "Фон"
 
 msgid "DevicesActiveDevice"
-msgstr "Active device"
+msgstr "Активное устройство"
 
 msgid "DevicesEmptyList"
 msgstr "Устройства ввода не найдены. Подключите устройство и обновите список."
 
 msgid "DevicesHardwareId"
-msgstr "Hardware ID"
+msgstr "ИД оборудования"
 
 msgid "DevicesInputLiveLabel"
 msgstr "Ввод (онлайн):"
@@ -711,19 +711,19 @@ msgid "DevicesNoSelection"
 msgstr "Выберите устройство для просмотра сведений."
 
 msgid "DevicesOnlineTotal"
-msgstr " online of "
+msgstr " в сети из "
 
 msgid "DevicesProduct"
-msgstr "Product: "
+msgstr "Продукт: "
 
 msgid "DevicesTab"
-msgstr "Devices"
+msgstr "Устройства"
 
 msgid "DevicesTitle"
-msgstr "Input Devices"
+msgstr "Устройства ввода"
 
 msgid "DevicesTotal"
-msgstr " total"
+msgstr " всего"
 
 msgid "DevicesVIDPID"
 msgstr "VID:PID "
@@ -768,7 +768,7 @@ msgid "RuleKindRuleToggleDescription"
 msgstr "Включает и выключает другие правила кнопкой."
 
 msgid "RuleKindRuleToggleLabel"
-msgstr "Rule Toggle"
+msgstr "Переключить правило"
 
 msgid "StyleLabelArcade"
 msgstr "Arcade layout"
@@ -813,28 +813,28 @@ msgid "ProviderStatus_NoControllerSelected"
 msgstr "Контроллер не выбран. Автовыбор возьмёт первое обнаруженное устройство."
 
 msgid "MEV_SectionTriggerButton"
-msgstr "TRIGGER BUTTON"
+msgstr "Кнопка активации"
 
 msgid "MEV_SectionTriggerButtonHold"
 msgstr "Удерживать для повтора"
 
 msgid "MEV_SectionOutputButton"
-msgstr "OUTPUT BUTTON"
+msgstr "Выходная кнопка"
 
 msgid "MEV_SectionSourceStick"
-msgstr "SOURCE STICK"
+msgstr "Исходный стик"
 
 msgid "MEV_SectionTargetStick"
-msgstr "TARGET STICK"
+msgstr "Целевой стик"
 
 msgid "MEV_SectionCaptureStick"
-msgstr "CAPTURE STICK"
+msgstr "Захватываемый стик"
 
 msgid "MEV_SectionOutputStick"
-msgstr "OUTPUT STICK"
+msgstr "Выходной стик"
 
 msgid "MEV_SectionDeadzone"
-msgstr "DEADZONE"
+msgstr "Мёртвая зона"
 
 msgid "MEV_SectionFullAt"
 msgstr "Полный выход при"
@@ -843,25 +843,25 @@ msgid "MEV_SectionActivationDeadzone"
 msgstr "Мёртвая зона активации"
 
 msgid "MEV_SectionActivationFullAt"
-msgstr "ACTIVATION FULL AT"
+msgstr "Полная активация при"
 
 msgid "MEV_SectionActivationButton"
 msgstr "Удерживать для фиксации"
 
 msgid "MEV_SectionBlendMode"
-msgstr "BLEND MODE"
+msgstr "Режим смешивания"
 
 msgid "MEV_SectionSequenceSteps"
 msgstr "Шаги, повторяемые при удержании"
 
 msgid "MEV_SectionStepTarget"
-msgstr "TARGET"
+msgstr "Цель"
 
 msgid "MEV_SectionScript"
-msgstr "SCRIPT"
+msgstr "Скрипт"
 
 msgid "MEV_SectionTargetControlKey"
-msgstr "TARGET CONTROL KEY"
+msgstr "Целевой элемент управления"
 
 msgid "MEV_SuppressRawAfterShaping"
 msgstr "Использовать стик только как источник для других правил"
@@ -882,13 +882,13 @@ msgid "MEV_PulseWhileFrozen"
 msgstr "Автоогонь при фиксации"
 
 msgid "MEV_EditButton"
-msgstr "Edit"
+msgstr "Изменить"
 
 msgid "MEV_DeleteButton"
-msgstr "Delete"
+msgstr "Удалить"
 
 msgid "MEV_AddStep"
-msgstr "+ Add step"
+msgstr "+ Добавить шаг"
 
 msgid "MEV_NoStepsYet"
 msgstr "Добавьте хотя бы один шаг."
@@ -900,28 +900,28 @@ msgid "MEV_HintFullAt"
 msgstr "Здесь выход достигает 100 %."
 
 msgid "SidebarPhysicalHeader"
-msgstr "PHYSICAL DEVICES"
+msgstr "ФИЗИЧЕСКИЕ УСТРОЙСТВА"
 
 msgid "SidebarVirtualHeader"
 msgstr "Виртуальные контроллеры"
 
 msgid "DevicesPhysicalTabHeader"
-msgstr "Physical devices"
+msgstr "Физические устройства"
 
 msgid "DevicesVirtualTabHeader"
 msgstr "Виртуальные контроллеры"
 
 msgid "SlotsAddControllerLabel"
-msgstr "Add controller"
+msgstr "Добавить контроллер"
 
 msgid "SlotsEnabledLabel"
-msgstr "Enabled"
+msgstr "Включён"
 
 msgid "SlotsDeleteLabel"
-msgstr "Delete"
+msgstr "Удалить"
 
 msgid "MappedControlRemapTitle"
-msgstr "Remap"
+msgstr "Переназначить"
 
 msgid "MappedControlAutofireTitle"
 msgstr "Autofire"
@@ -930,55 +930,55 @@ msgid "MappedControlStickThresholdTitle"
 msgstr "Мёртвая зона и порог"
 
 msgid "MappedControlStickAutofireTitle"
-msgstr "Stick autofire"
+msgstr "Автоогонь стика"
 
 msgid "MappedControlFreezeDirectionTitle"
-msgstr "Freeze direction"
+msgstr "Зафиксировать направление"
 
 msgid "MappedControlScriptTitle"
-msgstr "Script"
+msgstr "Скрипт"
 
 msgid "MappedControlGenericTitle"
-msgstr "Rule"
+msgstr "Правило"
 
 msgid "RuleModeModify"
-msgstr "modify"
+msgstr "изменить"
 
 msgid "RuleModePassthrough"
-msgstr "passthrough"
+msgstr "пропустить без изменений"
 
 msgid "RuleModeIgnore"
-msgstr "ignore"
+msgstr "игнорировать"
 
 msgid "MappedControlDeadzoneWord"
-msgstr "deadzone"
+msgstr "мёртвая зона"
 
 msgid "MappedControlFullWord"
-msgstr "full"
+msgstr "максимум"
 
 msgid "MappedControlCaptureWord"
-msgstr "capture"
+msgstr "захватить"
 
 msgid "MappedControlSuppressSource"
-msgstr "suppress src"
+msgstr "блокировать источник"
 
 msgid "MappedControlSuppressRaw"
-msgstr "suppress raw"
+msgstr "блокировать исходные данные"
 
 msgid "MappedControlSuppressButton"
-msgstr "suppress btn"
+msgstr "блокировать кнопку"
 
 msgid "MappedControlSuppressStick"
-msgstr "suppress stick"
+msgstr "блокировать стик"
 
 msgid "MappedControlScriptPlaceholder"
-msgstr "Script placeholder"
+msgstr "Место для скрипта"
 
 msgid "StickLeftLabel"
-msgstr "Left stick"
+msgstr "Левый стик"
 
 msgid "StickRightLabel"
-msgstr "Right stick"
+msgstr "Правый стик"
 
 msgid "MappedControlHintStickClick"
 msgstr "Нажатие стика: передача, игнорирование, назначение, автоогонь или скрипт."
@@ -990,19 +990,19 @@ msgid "MappedControlHintButton"
 msgstr "Кнопка: передача, игнорирование, назначение, автоогонь или скрипт."
 
 msgid "MEV_HoldMs"
-msgstr "HOLD ms"
+msgstr "Удержание (мс)"
 
 msgid "MEV_ReleaseMs"
-msgstr "RELEASE ms"
+msgstr "Отпускание (мс)"
 
 msgid "MEV_DelayMs"
-msgstr "DELAY ms"
+msgstr "Задержка (мс)"
 
 msgid "MEV_SectionTriggerButtonToggle"
 msgstr "Нажать для переключения"
 
 msgid "MEV_SectionRulesToToggle"
-msgstr "RULES TO TOGGLE"
+msgstr "Переключаемые правила"
 
 msgid "MEV_ToggleHint"
 msgstr "Каждое нажатие включает или выключает отмеченные правила."
@@ -1011,13 +1011,13 @@ msgid "MEV_NoOtherRules"
 msgstr "Других правил пока нет."
 
 msgid "MEV_SectionTiming"
-msgstr "TIMING"
+msgstr "Время"
 
 msgid "MEV_TimingHold"
-msgstr "HOLD"
+msgstr "Удержание"
 
 msgid "MEV_TimingRelease"
-msgstr "RELEASE"
+msgstr "Отпускание"
 
 msgid "MEV_HintHold"
 msgstr "Сколько длится каждое нажатие."
@@ -1794,15 +1794,6 @@ msgstr "Что видят игры"
 
 msgid "UiWhereToGoNext"
 msgstr "Следующие шаги"
-
-msgid "UiDashboardYourPadAndTheVirtualOneSideBy"
-msgstr "Главный экран: сравнивайте ввод и выход в реальном времени."
-
-msgid "UiProfilesRemappingAutofireStickShapingAndMacros"
-msgstr "Профили: переназначение, автоогонь, отклик стиков и макросы."
-
-msgid "UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble"
-msgstr "Устройства: назначайте ввод и настраивайте контроллеры."
 
 msgid "UiNone"
 msgstr "Нет"
@@ -3059,3 +3050,12 @@ msgstr "Запустите веб-сервер для получения ссы�
 
 msgid "UiOverlayCopied"
 msgstr "Ссылка скопирована. Вставьте её в источник Браузер в OBS."
+
+msgid "UiToggleMenu"
+msgstr "Показать или скрыть меню"
+
+msgid "UiActivity"
+msgstr "События"
+
+msgid "UiNoActivity"
+msgstr "Нет новых сообщений"

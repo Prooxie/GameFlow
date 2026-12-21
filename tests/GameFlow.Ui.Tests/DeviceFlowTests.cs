@@ -63,6 +63,55 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
     });
 
     [Fact]
+    public Task DashboardShortcutsAndActivityRemainUsableAtCompactWidth() => Run(async services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        var model = services.GetRequiredService<ShellViewModel>();
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = model;
+        window.Width = 940;
+        window.Show();
+        try
+        {
+            await Task.Delay(100);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(window.FindControl<Border>("Sidebar")!.IsVisible);
+            var enabled = registry.GetSlot(slot.Id)!.Enabled;
+            var check = window.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Command == model.ToggleOutputCommand);
+            var position = check.TranslatePoint(new Point(10, check.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(position, MouseButton.Left);
+            window.MouseUp(position, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(!enabled, check.IsChecked);
+            Assert.Equal(!enabled, registry.GetSlot(slot.Id)!.Enabled);
+            model.OpenSharedPlayCommand.Execute(slot.Id);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(slot.Id, model.SlotsPanel.SelectedSlot?.Id);
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().Single(t => t.DataContext == model.SlotsPanel);
+            Assert.Equal(tabs.ItemCount - 1, tabs.SelectedIndex);
+            model.OpenVirtualControllerCommand.Execute(slot.Id);
+            Assert.Equal(0, tabs.SelectedIndex);
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavProfiles;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.FindControl<Grid>("ProfilePanes")!.Children[1].IsVisible);
+            for (var i = 0; i < 35; i++) model.ReportStatus($"event {i}");
+            Assert.Equal(30, model.RecentActivity.Count);
+            Assert.EndsWith("event 34", model.RecentActivity[0]);
+            var button = window.FindControl<Button>("ActivityButton")!;
+            var flyout = Assert.IsType<Flyout>(button.Flyout);
+            flyout.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(model, Assert.IsType<StackPanel>(flyout.Content).DataContext);
+            flyout.Hide();
+            model.ClearActivity();
+            Assert.Empty(model.RecentActivity);
+            Assert.Empty(model.StatusText);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task SharedPlaySettingsRoundTrip() => Run(async services =>
     {
         var registry = services.GetRequiredService<SlotRegistry>();
@@ -105,11 +154,18 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
             model.OuterNavSelectedIndex = 2;
             model.DevicesPanel.SelectedDevice = model.DevicesPanel.Devices.First();
             await Capture("devices");
-            model.DevicesSubTabIndex = 1;
+            model.OpenSharedPlayCommand.Execute(slot.Id);
             await Task.Delay(200);
             var tabs = window.GetVisualDescendants().OfType<TabControl>().Single(t => t.DataContext == panel);
-            tabs.SelectedIndex = tabs.ItemCount - 1;
+            Assert.Equal(tabs.ItemCount - 1, tabs.SelectedIndex);
             await Capture("shared-play");
+            window.Width = 940;
+            window.Height = 650;
+            services.GetRequiredService<ILocalizationService>().SetCulture("de");
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavDashboard;
+            await Capture("compact-de");
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavProfiles;
+            await Capture("profiles-de");
         }
         finally { window.Close(); }
     });
@@ -209,6 +265,23 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
     });
 
     [Fact]
+    public Task SetupAtCapacityAllowsRetryWithoutReportingSuccess() => Run(services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        while (registry.CanCreate)
+            Assert.NotNull(registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360));
+        services.GetRequiredService<InputDeviceCatalog>().ReplaceDevices("test", [Pad("Pad")]);
+        using var setup = services.GetRequiredService<SetupWalkthroughViewModel>();
+        setup.NextCommand.Execute(null);
+        setup.SelectedInputs.Add(setup.DetectedDevices.Single());
+        for (var i = 0; i < 4; i++) setup.NextCommand.Execute(null);
+        Assert.True(setup.IsReviewStep);
+        Assert.False(setup.SetupSucceeded);
+        Assert.True(setup.BackCommand.CanExecute(null));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task SetupAssignsTheSelectedMiceAndLeavesOtherInputsUnassigned() => Run(services =>
     {
         var catalog = services.GetRequiredService<InputDeviceCatalog>();
@@ -228,6 +301,8 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         setup.NextCommand.Execute(null);
         setup.NextCommand.Execute(null);
         setup.NextCommand.Execute(null);
+        Assert.True(setup.SetupSucceeded);
+        Assert.False(setup.BackCommand.CanExecute(null));
         var slot = services.GetRequiredService<SlotRegistry>().GetSlot(setup.CreatedSlotId!);
         Assert.NotNull(slot);
         Assert.Equal(["mouse-1", "mouse-2"], slot.InputDeviceIds.Order().ToArray());

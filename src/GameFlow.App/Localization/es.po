@@ -681,19 +681,19 @@ msgid "OutputProviderWindowsMidiOutDescription"
 msgstr "Emite eventos MIDI desde la actividad del gamepad. Andamio — requiere Windows MIDI Services y una asignación de perfil."
 
 msgid "CommonRefresh"
-msgstr "Refresh"
+msgstr "Actualizar"
 
 msgid "DashboardBackgroundLabel"
 msgstr "Fondo"
 
 msgid "DevicesActiveDevice"
-msgstr "Active device"
+msgstr "Dispositivo activo"
 
 msgid "DevicesEmptyList"
 msgstr "No se encontraron dispositivos. Conecta uno y actualiza."
 
 msgid "DevicesHardwareId"
-msgstr "Hardware ID"
+msgstr "ID de hardware"
 
 msgid "DevicesInputLiveLabel"
 msgstr "Entrada (en vivo):"
@@ -711,19 +711,19 @@ msgid "DevicesNoSelection"
 msgstr "Selecciona un dispositivo para ver los detalles."
 
 msgid "DevicesOnlineTotal"
-msgstr " online of "
+msgstr " en línea de "
 
 msgid "DevicesProduct"
-msgstr "Product: "
+msgstr "Producto: "
 
 msgid "DevicesTab"
-msgstr "Devices"
+msgstr "Dispositivos"
 
 msgid "DevicesTitle"
-msgstr "Input Devices"
+msgstr "Dispositivos de entrada"
 
 msgid "DevicesTotal"
-msgstr " total"
+msgstr " en total"
 
 msgid "DevicesVIDPID"
 msgstr "VID:PID "
@@ -768,7 +768,7 @@ msgid "RuleKindRuleToggleDescription"
 msgstr "Activa o desactiva otras reglas con un botón."
 
 msgid "RuleKindRuleToggleLabel"
-msgstr "Rule Toggle"
+msgstr "Alternar regla"
 
 msgid "StyleLabelArcade"
 msgstr "Arcade layout"
@@ -813,28 +813,28 @@ msgid "ProviderStatus_NoControllerSelected"
 msgstr "Ningún mando seleccionado. La selección automática usará el primer dispositivo detectado."
 
 msgid "MEV_SectionTriggerButton"
-msgstr "TRIGGER BUTTON"
+msgstr "Botón activador"
 
 msgid "MEV_SectionTriggerButtonHold"
 msgstr "Mantener para repetir"
 
 msgid "MEV_SectionOutputButton"
-msgstr "OUTPUT BUTTON"
+msgstr "Botón de salida"
 
 msgid "MEV_SectionSourceStick"
-msgstr "SOURCE STICK"
+msgstr "Palanca de origen"
 
 msgid "MEV_SectionTargetStick"
-msgstr "TARGET STICK"
+msgstr "Palanca de destino"
 
 msgid "MEV_SectionCaptureStick"
-msgstr "CAPTURE STICK"
+msgstr "Palanca de captura"
 
 msgid "MEV_SectionOutputStick"
-msgstr "OUTPUT STICK"
+msgstr "Palanca de salida"
 
 msgid "MEV_SectionDeadzone"
-msgstr "DEADZONE"
+msgstr "Zona muerta"
 
 msgid "MEV_SectionFullAt"
 msgstr "Salida máxima al"
@@ -843,25 +843,25 @@ msgid "MEV_SectionActivationDeadzone"
 msgstr "Zona muerta de activación"
 
 msgid "MEV_SectionActivationFullAt"
-msgstr "ACTIVATION FULL AT"
+msgstr "Activación total en"
 
 msgid "MEV_SectionActivationButton"
 msgstr "Mantener para congelar"
 
 msgid "MEV_SectionBlendMode"
-msgstr "BLEND MODE"
+msgstr "Modo de mezcla"
 
 msgid "MEV_SectionSequenceSteps"
 msgstr "Pasos repetidos al mantener"
 
 msgid "MEV_SectionStepTarget"
-msgstr "TARGET"
+msgstr "Destino"
 
 msgid "MEV_SectionScript"
-msgstr "SCRIPT"
+msgstr "Script"
 
 msgid "MEV_SectionTargetControlKey"
-msgstr "TARGET CONTROL KEY"
+msgstr "Control de destino"
 
 msgid "MEV_SuppressRawAfterShaping"
 msgstr "Usar este stick solo como fuente para otras reglas"
@@ -882,13 +882,13 @@ msgid "MEV_PulseWhileFrozen"
 msgstr "Disparo automático al congelar"
 
 msgid "MEV_EditButton"
-msgstr "Edit"
+msgstr "Editar"
 
 msgid "MEV_DeleteButton"
-msgstr "Delete"
+msgstr "Eliminar"
 
 msgid "MEV_AddStep"
-msgstr "+ Add step"
+msgstr "+ Añadir paso"
 
 msgid "MEV_NoStepsYet"
 msgstr "Añade al menos un paso."
@@ -900,28 +900,28 @@ msgid "MEV_HintFullAt"
 msgstr "La salida llega al 100 % aquí."
 
 msgid "SidebarPhysicalHeader"
-msgstr "PHYSICAL DEVICES"
+msgstr "DISPOSITIVOS FÍSICOS"
 
 msgid "SidebarVirtualHeader"
 msgstr "Mandos virtuales"
 
 msgid "DevicesPhysicalTabHeader"
-msgstr "Physical devices"
+msgstr "Dispositivos físicos"
 
 msgid "DevicesVirtualTabHeader"
 msgstr "Mandos virtuales"
 
 msgid "SlotsAddControllerLabel"
-msgstr "Add controller"
+msgstr "Añadir mando"
 
 msgid "SlotsEnabledLabel"
-msgstr "Enabled"
+msgstr "Activado"
 
 msgid "SlotsDeleteLabel"
-msgstr "Delete"
+msgstr "Eliminar"
 
 msgid "MappedControlRemapTitle"
-msgstr "Remap"
+msgstr "Reasignar"
 
 msgid "MappedControlAutofireTitle"
 msgstr "Autofire"
@@ -930,55 +930,55 @@ msgid "MappedControlStickThresholdTitle"
 msgstr "Zona muerta y umbral"
 
 msgid "MappedControlStickAutofireTitle"
-msgstr "Stick autofire"
+msgstr "Disparo automático de palanca"
 
 msgid "MappedControlFreezeDirectionTitle"
-msgstr "Freeze direction"
+msgstr "Fijar dirección"
 
 msgid "MappedControlScriptTitle"
 msgstr "Script"
 
 msgid "MappedControlGenericTitle"
-msgstr "Rule"
+msgstr "Regla"
 
 msgid "RuleModeModify"
-msgstr "modify"
+msgstr "modificar"
 
 msgid "RuleModePassthrough"
-msgstr "passthrough"
+msgstr "paso directo"
 
 msgid "RuleModeIgnore"
-msgstr "ignore"
+msgstr "ignorar"
 
 msgid "MappedControlDeadzoneWord"
-msgstr "deadzone"
+msgstr "zona muerta"
 
 msgid "MappedControlFullWord"
-msgstr "full"
+msgstr "total"
 
 msgid "MappedControlCaptureWord"
-msgstr "capture"
+msgstr "capturar"
 
 msgid "MappedControlSuppressSource"
-msgstr "suppress src"
+msgstr "bloquear origen"
 
 msgid "MappedControlSuppressRaw"
-msgstr "suppress raw"
+msgstr "bloquear entrada directa"
 
 msgid "MappedControlSuppressButton"
-msgstr "suppress btn"
+msgstr "bloquear botón"
 
 msgid "MappedControlSuppressStick"
-msgstr "suppress stick"
+msgstr "bloquear palanca"
 
 msgid "MappedControlScriptPlaceholder"
-msgstr "Script placeholder"
+msgstr "Espacio para script"
 
 msgid "StickLeftLabel"
-msgstr "Left stick"
+msgstr "Palanca izquierda"
 
 msgid "StickRightLabel"
-msgstr "Right stick"
+msgstr "Palanca derecha"
 
 msgid "MappedControlHintStickClick"
 msgstr "Pulsación del stick: pasar, ignorar, reasignar, disparo automático o script."
@@ -990,19 +990,19 @@ msgid "MappedControlHintButton"
 msgstr "Botón: pasar, ignorar, reasignar, disparo automático o script."
 
 msgid "MEV_HoldMs"
-msgstr "HOLD ms"
+msgstr "Mantener (ms)"
 
 msgid "MEV_ReleaseMs"
-msgstr "RELEASE ms"
+msgstr "Soltar (ms)"
 
 msgid "MEV_DelayMs"
-msgstr "DELAY ms"
+msgstr "Retardo (ms)"
 
 msgid "MEV_SectionTriggerButtonToggle"
 msgstr "Pulsar para alternar"
 
 msgid "MEV_SectionRulesToToggle"
-msgstr "RULES TO TOGGLE"
+msgstr "Reglas para alternar"
 
 msgid "MEV_ToggleHint"
 msgstr "Cada pulsación activa o desactiva las reglas marcadas."
@@ -1011,13 +1011,13 @@ msgid "MEV_NoOtherRules"
 msgstr "Todavía no hay otras reglas."
 
 msgid "MEV_SectionTiming"
-msgstr "TIMING"
+msgstr "Tiempos"
 
 msgid "MEV_TimingHold"
-msgstr "HOLD"
+msgstr "Mantener"
 
 msgid "MEV_TimingRelease"
-msgstr "RELEASE"
+msgstr "Soltar"
 
 msgid "MEV_HintHold"
 msgstr "Cuánto dura cada pulsación."
@@ -1794,15 +1794,6 @@ msgstr "Lo que ven los juegos"
 
 msgid "UiWhereToGoNext"
 msgstr "Siguientes pasos"
-
-msgid "UiDashboardYourPadAndTheVirtualOneSideBy"
-msgstr "Panel: compara la entrada y salida en vivo."
-
-msgid "UiProfilesRemappingAutofireStickShapingAndMacros"
-msgstr "Perfiles: reasignación, disparo automático, respuesta y macros."
-
-msgid "UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble"
-msgstr "Dispositivos: asigna entradas y ajusta los mandos."
 
 msgid "UiNone"
 msgstr "Ninguno"
@@ -3059,3 +3050,12 @@ msgstr "Inicia el servidor web para obtener un enlace de OBS."
 
 msgid "UiOverlayCopied"
 msgstr "Enlace copiado. Pégalo en una fuente de navegador en OBS."
+
+msgid "UiToggleMenu"
+msgstr "Mostrar u ocultar navegación"
+
+msgid "UiActivity"
+msgstr "Actividad"
+
+msgid "UiNoActivity"
+msgstr "No hay mensajes recientes"

@@ -1795,15 +1795,6 @@ msgstr "What games see"
 msgid "UiWhereToGoNext"
 msgstr "Next steps"
 
-msgid "UiDashboardYourPadAndTheVirtualOneSideBy"
-msgstr "Dashboard: compare input and output live."
-
-msgid "UiProfilesRemappingAutofireStickShapingAndMacros"
-msgstr "Profiles: remapping, autofire, stick response and macros."
-
-msgid "UiDevicesAssignMoreControllersAndTuneSticksTriggersRumble"
-msgstr "Devices: assign inputs and adjust controller settings."
-
 msgid "UiNone"
 msgstr "None"
 
@@ -3059,3 +3050,12 @@ msgstr "Start the web server to get an OBS link."
 
 msgid "UiOverlayCopied"
 msgstr "Link copied. Paste it into a Browser source in OBS."
+
+msgid "UiToggleMenu"
+msgstr "Toggle navigation"
+
+msgid "UiActivity"
+msgstr "Activity"
+
+msgid "UiNoActivity"
+msgstr "No recent messages"

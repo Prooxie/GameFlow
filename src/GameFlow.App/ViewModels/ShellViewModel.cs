@@ -181,6 +181,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         ShowPhoneCommand = new RelayCommand<string>(ShowPhone);
         RemovePhoneCommand = new RelayCommand<string>(RemovePhone);
         OpenVirtualControllerCommand = new RelayCommand<string>(SelectVirtualMenuItem);
+        ToggleOutputCommand = new RelayCommand<string>(ToggleOutput);
+        OpenSharedPlayCommand = new RelayCommand<string>(id => OpenSlot(id, SlotsViewModel.SharedPlayTab));
         OpenMappingsCommand = new RelayCommand(() => OuterNavSelectedIndex = OuterNavProfiles);
 
         SupportedLanguages = localizationService.SupportedLanguages;
@@ -384,6 +386,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     public string SidebarWalkthroughLabel => Localized("SidebarWalkthrough", "Setup guide");
     public string AddPhoneLabel => "📱 " + Localized("DevicesAddPhone", "Add phone");
+    public IRelayCommand<string> ToggleOutputCommand { get; }
+
+    private void ToggleOutput(string? id)
+    {
+        if (id is null || slotRegistry.GetSlot(id) is not { } slot) return;
+        if (SlotsPanel.SelectedSlot?.Id == id)
+            SlotsPanel.SlotEnabled = !slot.Enabled;
+        else
+            slotRegistry.SetEnabled(id, !slot.Enabled);
+    }
+
+    public IRelayCommand<string> OpenSharedPlayCommand { get; }
     public IRelayCommand<string> OpenVirtualControllerCommand { get; }
     public IRelayCommand OpenMappingsCommand { get; }
 
@@ -567,6 +581,8 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private bool inventoryInitialized;
+
     private void RebuildMenuColumn()
     {
         var physical = new List<MenuColumnItemViewModel>();
@@ -602,6 +618,16 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
                 batteryState: device.BatteryState));
         }
 
+        if (inventoryInitialized)
+        {
+            foreach (var old in PhysicalMenuItems)
+                if (old.IsConnected && !physical.Any(d => d.Id == old.Id && d.IsConnected))
+                    RecordActivity($"{old.Name} · {UiTextResources.Get("UiOffline")}");
+            foreach (var device in physical)
+                if (device.IsConnected && !PhysicalMenuItems.Any(d => d.Id == device.Id && d.IsConnected))
+                    RecordActivity($"{device.Name} · {UiTextResources.Get("UiConnected")}");
+        }
+        inventoryInitialized = true;
         ReconcileMenu(PhysicalMenuItems, physical);
 
         var virtualItems = new List<MenuColumnItemViewModel>();
@@ -637,7 +663,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         DevicesSubTabIndex = DevicesSubTabPhysical;
     }
 
-    private void SelectVirtualMenuItem(string? slotId)
+    private void SelectVirtualMenuItem(string? slotId) => OpenSlot(slotId, SlotsViewModel.ControllerTab);
+
+    private void OpenSlot(string? slotId, int detailTab)
     {
         if (string.IsNullOrWhiteSpace(slotId))
         {
@@ -645,10 +673,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         }
 
         var row = SlotsPanel.Slots.FirstOrDefault(s => string.Equals(s.Id, slotId, StringComparison.Ordinal));
-        if (row is not null)
-        {
-            SlotsPanel.SelectedSlot = row;
-        }
+        if (row is null) return;
+        SlotsPanel.SelectedSlot = row;
+        SlotsPanel.DetailTabIndex = detailTab;
         OuterNavSelectedIndex = OuterNavDevices;
         DevicesSubTabIndex = DevicesSubTabVirtual;
     }
@@ -1020,9 +1047,28 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         get; private set => SetProperty(ref field, value);
     } = "GameFlow";
 
+    public ObservableCollection<string> RecentActivity { get; } = [];
+
+    private void RecordActivity(string message)
+    {
+        RecentActivity.Insert(0, $"{DateTime.Now:t}   {message}");
+        if (RecentActivity.Count > 30) RecentActivity.RemoveAt(30);
+    }
+
+    public void ClearActivity()
+    {
+        RecentActivity.Clear();
+        StatusText = string.Empty;
+    }
+
     public string StatusText
     {
-        get; private set => SetProperty(ref field, value);
+        get;
+        private set
+        {
+            if (!SetProperty(ref field, value) || string.IsNullOrWhiteSpace(value)) return;
+            RecordActivity(value);
+        }
     } = string.Empty;
 
     public string PhysicalStateJson
