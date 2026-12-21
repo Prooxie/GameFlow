@@ -102,6 +102,10 @@ jobs:
       - name: Test
         run: dotnet test --solution GameFlow.sln --configuration Release --no-build --report-trx --results-directory TestResults
 
+      - name: Test embedded Windows content
+        if: runner.os == 'Windows'
+        run: dotnet run --project tests/GameFlow.Ui.Tests -c Release --no-restore -p:PortableWindows=true -p:BaseOutputPath=bin/portable/
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

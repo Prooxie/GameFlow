@@ -19,20 +19,47 @@ public static class ThemeBootstrap
     public static int EnsureBundledThemesInstalled() => EnsureBundledThemesInstalled(
         Path.Combine(AppContext.BaseDirectory, BundledThemesFolderName), AppPaths.ThemesDirectory);
 
+    private sealed record Asset(string RelativePath, Func<Stream> Open);
+
+    /// <summary>Install directly from managed resources without an intermediate extraction tree.</summary>
+    public static int InstallEmbedded(System.Reflection.Assembly assembly)
+    {
+        const string prefix = "GameFlow.Themes/";
+        var files = assembly.GetManifestResourceNames()
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(name => new Asset(name[prefix.Length..].Replace('\\', '/'),
+                () => assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException(name)));
+        return Install(files, AppPaths.ThemesDirectory);
+    }
+
     internal static int EnsureBundledThemesInstalled(string bundleRoot, string userRoot)
+    {
+        if (!Directory.Exists(bundleRoot)) return 0;
+        var files = Directory.EnumerateFiles(bundleRoot, "*", Files)
+            .Select(path => new Asset(Path.GetRelativePath(bundleRoot, path).Replace('\\', '/'),
+                () => File.OpenRead(path)));
+        return Install(files, userRoot);
+    }
+
+    private static int Install(IEnumerable<Asset> files, string userRoot)
     {
         lock (Gate)
         {
-            if (!Directory.Exists(bundleRoot)) { return 0; }
             Directory.CreateDirectory(userRoot);
             var parent = Directory.GetParent(Path.GetFullPath(userRoot))!.FullName;
             var backups = Path.Combine(parent, "theme-backups");
             var staging = Path.Combine(parent, "theme-staging");
             var installed = 0;
-            foreach (var source in Directory.EnumerateDirectories(bundleRoot))
+            var groups = files.Where(file => file.RelativePath.Contains('/') &&
+                    Path.GetFileName(file.RelativePath) is not (".gitkeep" or ".bundled.stamp"))
+                .GroupBy(file => file.RelativePath[..file.RelativePath.IndexOf('/')], StringComparer.Ordinal);
+            foreach (var group in groups)
             {
-                if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0) { continue; }
-                var name = Path.GetFileName(source);
+                var name = group.Key;
+                var assets = group.Select(file => file with
+                { RelativePath = file.RelativePath[(name.Length + 1)..] })
+                    .OrderBy(file => file.RelativePath.Replace('/', Path.DirectorySeparatorChar), StringComparer.Ordinal)
+                    .ToArray();
                 var destination = Child(userRoot, name);
                 if (Directory.Exists(destination) && (File.GetAttributes(destination) & FileAttributes.ReparsePoint) != 0)
                 {
@@ -42,18 +69,18 @@ public static class ThemeBootstrap
                 string? backup = null;
                 try
                 {
-                    var stamp = ComputeBundleStamp(source);
+                    var stamp = ComputeBundleStamp(assets);
                     var stampPath = Path.Combine(destination, ".bundled.stamp");
                     if (File.Exists(stampPath) && File.ReadAllText(stampPath).Trim() == stamp) { continue; }
                     var stage = Child(staging, name + "-" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(stage);
-                    foreach (var file in Directory.EnumerateFiles(source, "*", Files))
+                    foreach (var file in assets)
                     {
-                        var relative = Path.GetRelativePath(source, file);
-                        if (Path.GetFileName(file) is ".gitkeep" or ".bundled.stamp") { continue; }
-                        var target = Child(stage, relative);
+                        var target = Child(stage, file.RelativePath);
                         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                        File.Copy(file, target);
+                        using var input = file.Open();
+                        using var output = File.Open(target, FileMode.CreateNew, FileAccess.Write);
+                        input.CopyTo(output);
                     }
                     File.WriteAllText(Path.Combine(stage, ".bundled.stamp"), stamp);
                     if (Directory.Exists(destination))
@@ -88,14 +115,13 @@ public static class ThemeBootstrap
         return path;
     }
 
-    private static string ComputeBundleStamp(string directory)
+    private static string ComputeBundleStamp(IEnumerable<Asset> assets)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var file in Directory.EnumerateFiles(directory, "*", Files).Order(StringComparer.Ordinal))
+        foreach (var file in assets)
         {
-            if (Path.GetFileName(file) is ".gitkeep" or ".bundled.stamp") { continue; }
-            hash.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(directory, file).Replace('\\', '/') + "\0"));
-            using var stream = File.OpenRead(file);
+            hash.AppendData(Encoding.UTF8.GetBytes(file.RelativePath + "\0"));
+            using var stream = file.Open();
             hash.AppendData(SHA256.HashData(stream));
         }
         return Convert.ToHexString(hash.GetHashAndReset());

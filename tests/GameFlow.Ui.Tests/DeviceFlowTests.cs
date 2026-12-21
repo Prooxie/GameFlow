@@ -67,7 +67,7 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
     {
         var registry = services.GetRequiredService<SlotRegistry>();
         var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
-        if (Environment.GetEnvironmentVariable("GAMEFLOW_SCREENSHOTS") != null) ThemeBootstrap.EnsureBundledThemesInstalled();
+        if (Environment.GetEnvironmentVariable("GAMEFLOW_SCREENSHOTS") != null) HostBuilderFactory.InstallBundledThemes();
         var model = services.GetRequiredService<ShellViewModel>();
         var panel = model.SlotsPanel;
         panel.SelectedSlot = panel.Slots.Single(row => row.Id == slot.Id);
@@ -251,7 +251,7 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
     [Fact]
     public Task SkinPickerDoesNotOpenControllerTuning() => Run(_ =>
     {
-        ThemeBootstrap.EnsureBundledThemesInstalled();
+        HostBuilderFactory.InstallBundledThemes();
         var registry = new ThemeRegistry(); registry.Refresh();
         var model = new ControllerVisualStateViewModel(_ => { }) { ThemeRegistry = registry };
         model.SetPanelKind(false);
@@ -356,6 +356,31 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         localizer.SetCulture("cs");
         Assert.Equal("Dolní (A / ×)", buttonText.Text);
         window.Close();
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task InstallationContentWorksWithoutTheSourceTree() => Run(services =>
+    {
+        var translations = services.GetRequiredService<ILocalizationService>();
+        var labels = new HashSet<string>();
+        foreach (var language in translations.SupportedLanguages)
+        {
+            translations.SetCulture(language.Code);
+            var label = UiTextResources.Get("UiSharedPlay");
+            Assert.NotEqual("UiSharedPlay", label);
+            Assert.False(string.IsNullOrWhiteSpace(label));
+            Assert.True(labels.Add(label), $"Missing translation for {language.Code}");
+        }
+        var config = services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        Assert.Equal("GameFlow-UpdateChecker", config["Runtime:Updates:UserAgent"]);
+        Assert.True(HostBuilderFactory.InstallBundledThemes() > 0);
+        var theme = Path.Combine(AppPaths.ThemesDirectory, "dualsense-default", "Cosmic Red", "theme.json");
+        Assert.True(File.Exists(theme));
+        File.AppendAllText(theme, " ");
+        var edited = File.ReadAllText(theme);
+        Assert.Equal(0, HostBuilderFactory.InstallBundledThemes());
+        Assert.Equal(edited, File.ReadAllText(theme));
         return Task.CompletedTask;
     });
 

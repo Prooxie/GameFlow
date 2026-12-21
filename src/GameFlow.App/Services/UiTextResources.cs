@@ -83,8 +83,10 @@ public static class UiTextResources
 
     private static Dictionary<string, string> ReadEnglish()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Localization", "en.po");
-        var text = File.ReadAllText(path);
+        using var stream = Bootstrap.HostBuilderFactory.EmbeddedContent?.GetFileInfo("Localization/en.po").CreateReadStream()
+            ?? File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Localization", "en.po"));
+        using var reader = new StreamReader(stream);
+        var text = reader.ReadToEnd();
         var entries = Regex.Matches(text,
             @"^msgid ""((?:[^""\\]|\\.)+)""\s*\r?\nmsgstr ""((?:[^""\\]|\\.)*)""", RegexOptions.Multiline);
         return entries.ToDictionary(

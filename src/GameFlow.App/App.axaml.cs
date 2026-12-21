@@ -79,8 +79,7 @@ public partial class App : Application
             {
                 // Keep the splash responsive during first-run file copies and
                 // subsequent bundle checks. The theme registry must load after this.
-                var installed = await Task.Run(
-                    GameFlow.Infrastructure.Theming.ThemeBootstrap.EnsureBundledThemesInstalled);
+                var installed = await Task.Run(HostBuilderFactory.InstallBundledThemes);
                 if (installed > 0)
                 {
                     Serilog.Log.Information(

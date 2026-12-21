@@ -7,6 +7,7 @@ using GameFlow.Infrastructure;
 using GameFlow.Infrastructure.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using Serilog.Core;
@@ -44,6 +45,15 @@ namespace GameFlow.App.Bootstrap;
 /// </summary>
 public static class HostBuilderFactory
 {
+    internal static EmbeddedFileProvider? EmbeddedContent { get; } =
+        typeof(HostBuilderFactory).Assembly.GetManifestResourceInfo("GameFlow.appsettings.json") != null
+            ? new EmbeddedFileProvider(typeof(HostBuilderFactory).Assembly, "GameFlow")
+            : null;
+
+    internal static int InstallBundledThemes() => EmbeddedContent is null
+        ? GameFlow.Infrastructure.Theming.ThemeBootstrap.EnsureBundledThemesInstalled()
+        : GameFlow.Infrastructure.Theming.ThemeBootstrap.InstallEmbedded(typeof(HostBuilderFactory).Assembly);
+
     /// <summary>
     /// Builds and returns a configured but un-started host.
     /// </summary>
@@ -64,22 +74,15 @@ public static class HostBuilderFactory
             .UseContentRoot(AppContext.BaseDirectory)
             .ConfigureAppConfiguration((hostingContext, configurationBuilder) =>
             {
-                _ = configurationBuilder.SetBasePath(AppContext.BaseDirectory);
-                _ = configurationBuilder.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true);
-
-                // The single-file Windows build carries appsettings.json inside
-                // GameFlow.exe and runs it from an extraction folder, so a copy
-                // next to the exe is read as well and wins over the bundled one.
-                var exeDirectory = Path.GetDirectoryName(Environment.ProcessPath);
-                if (exeDirectory is not null &&
-                    !string.Equals(
-                        Path.TrimEndingDirectorySeparator(Path.GetFullPath(exeDirectory)),
-                        Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory)),
-                        StringComparison.OrdinalIgnoreCase))
+                if (EmbeddedContent is { } content)
                 {
-                    _ = configurationBuilder.AddJsonFile(
-                        Path.Combine(exeDirectory, "appsettings.json"), optional: true, reloadOnChange: true);
+                    hostingContext.HostingEnvironment.ContentRootFileProvider = content;
+                    configurationBuilder.AddJsonFile(content, "appsettings.json", optional: false, reloadOnChange: false);
                 }
+
+                // Keep a user-supplied file beside the executable above embedded defaults.
+                configurationBuilder.SetBasePath(AppContext.BaseDirectory)
+                    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true);
 
                 // Both prefixes are read, GAMEFLOW_ last so it wins on a
                 // conflict. AUTOFIRE_ is the pre-rebrand name and stays

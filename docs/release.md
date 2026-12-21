@@ -59,6 +59,11 @@ pwsh ./scripts/Publish-Release.ps1 -Runtime win-x64 -OutputDirectory ./artifacts
 The archives include documentation, screenshots, dependency notices, and license files.
 The Unix archives retain executable permission for `GameFlow`, including inside the Mac application bundle.
 The Windows archive holds one portable `GameFlow.exe`; its libraries, translations, themes and `appsettings.json` are inside it.
+On .NET 11, managed assemblies load directly from the bundle. Only native libraries extract to the runtime cache.
+GameFlow installs bundled themes into the user data directory and preserves local edits.
+Place an optional `appsettings.json` beside the executable to override individual bundled defaults.
+Run `dotnet run --project tests/GameFlow.Ui.Tests -c Release -p:PortableWindows=true -p:BaseOutputPath=bin/portable/` to test embedded resources on Windows.
+
 The optional HIDMaestro runtime and HidHide remain separate.
 
 Check each checksum against its archive before distribution.
