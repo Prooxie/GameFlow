@@ -317,13 +317,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Raised with a phone's seat when its sheet should open.</summary>
     public event EventHandler<int>? PhoneControllerRequested;
 
-    /// <summary>
-    /// Raised with a ready overlay URL when a dashboard panel's OBS button is
-    /// pressed. An event rather than the view-model doing the copy itself:
-    /// the clipboard hangs off a TopLevel, which only the window has.
-    /// </summary>
-    public event EventHandler<string>? OverlayUrlCopyRequested;
-
     private void AddPhone()
     {
         if (phoneRegistry is null)
@@ -940,7 +933,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         ApplyStoredBackgrounds(panel);
         panel.BackgroundPicked += OnPanelBackgroundPicked;
-        panel.OverlayLinkRequested += OnPanelOverlayLinkRequested;
         return panel;
     }
 
@@ -1004,24 +996,18 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// with it, so a chroma colour picked for this controller keys the same
     /// way in the stream; with no colour the overlay stays transparent.
     /// </summary>
-    private void OnPanelOverlayLinkRequested(object? sender, bool physical)
+    internal string? GetOverlayUrl(DashboardControllerPanelViewModel panel, bool physical)
     {
-        if (sender is not DashboardControllerPanelViewModel panel)
-        {
-            return;
-        }
-
         if (serviceProvider.GetService(typeof(GameFlow.Infrastructure.Runtime.Web.WebControllerServer))
                 is not GameFlow.Infrastructure.Runtime.Web.WebControllerServer server
             || !server.IsRunning
             || string.IsNullOrEmpty(server.ListenUrl))
         {
-            OverlayUrlCopyRequested?.Invoke(this, string.Empty);
-            return;
+            return null;
         }
 
         var visual = physical || panel.IsPhysicalOnly ? panel.PhysicalVisual : panel.VirtualVisual;
-        var url = GameFlow.Infrastructure.Runtime.Web.Overlay.OverlayUrl.Build(
+        return GameFlow.Infrastructure.Runtime.Web.Overlay.OverlayUrl.Build(
             server.LocalUrl,
             slotId: panel.IsPhysicalOnly ? null : panel.SlotId,
             deviceId: panel.IsPhysicalOnly ? panel.SlotId[5..] : null,
@@ -1029,7 +1015,6 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             background: visual.PanelBackgroundBrush,
             inputText: panel.OverlayInputText,
             holdTimes: panel.OverlayHoldTimes);
-        OverlayUrlCopyRequested?.Invoke(this, url);
     }
 
     private static string LightColorForSlot(GameFlow.Infrastructure.Runtime.Slots.ControllerSlot slot)

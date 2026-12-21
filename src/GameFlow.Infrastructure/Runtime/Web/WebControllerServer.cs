@@ -88,13 +88,18 @@ public sealed class WebControllerServer(
     public int Port { get; set; } = 8080;
 
     /// <summary>False until the listener is actually accepting; the Dashboard card reads this for its Running/Stopped state.</summary>
-    public bool IsRunning { get; private set; }
+    private volatile bool running;
+    public bool IsRunning { get => running; private set => running = value; }
 
     /// <summary>The URL to type into a phone browser, or null when not running.</summary>
     public string? ListenUrl { get; private set; }
     public bool AllowsRemote => userSettings?.Current.WebControllerAllowRemote == true;
     public string AccessToken => userSettings?.Current.WebAccessToken ?? string.Empty;
-    public string LocalUrl => $"http://localhost:{Port}";
+    // Keep Port as the configured phone/firewall port. A second instance
+    // must never copy the first instance's overlay or change its firewall rules.
+    private int? alternatePort;
+    public string LocalUrl => $"http://localhost:{alternatePort ?? Port}";
+    public bool UsesAlternatePort => alternatePort.HasValue;
     public string SharedUrl => $"http://{GetLocalAddress()}:{Port}";
 
     /// <summary>
@@ -175,6 +180,7 @@ public sealed class WebControllerServer(
         {
             IsRunning = false;
             ListenUrl = null;
+            alternatePort = null;
             listener.Close();
             try
             {
@@ -193,6 +199,7 @@ public sealed class WebControllerServer(
     /// </summary>
     private async Task EnsureFirewallRuleAsync(CancellationToken stoppingToken)
     {
+        if (UsesAlternatePort) return;
         try
         {
             await firewall.EnsureInboundRuleAsync(Port, stoppingToken).ConfigureAwait(false);
@@ -219,29 +226,34 @@ public sealed class WebControllerServer(
         {
             candidate.Close();
             logger.LogWarning(
-                "Web controller: could not bind all interfaces on port {Port} ({Message}). " +
-                "On Windows this needs a URL reservation. Click 'Allow through firewall' in Options, " +
-                "or start GameFlow as administrator once. Falling back to localhost only.",
+                "Web controller: network listener unavailable on port {Port} ({Message}). Trying local OBS endpoints.",
                 Port, exception.Message);
         }
 
-        var localOnly = new HttpListener();
-        localOnly.Prefixes.Add($"http://localhost:{Port}/");
-        try
+        // Try the usual loopback endpoint first, then a small, predictable
+        // range. Register the listener directly to avoid a probe/bind race.
+        for (var offset = 0; offset <= 8 && Port + offset <= 65535; offset++)
         {
-            localOnly.Start();
-            ListenUrl = $"http://localhost:{Port}";
-            logger.LogWarning(
-                "Web controller: listening on {Url} — THIS PC ONLY. Phones on your network cannot reach it " +
-                "until the URL reservation above is added and GameFlow restarts.", ListenUrl);
-            return localOnly;
+            var url = $"http://localhost:{Port + offset}";
+            var localOnly = new HttpListener();
+            localOnly.Prefixes.Add(url + "/");
+            try
+            {
+                localOnly.Start();
+                if (offset > 0) alternatePort = Port + offset;
+                ListenUrl = url;
+                logger.LogWarning("Web controller: listening locally at {Url}. Remote phones are unavailable.", url);
+                return localOnly;
+            }
+            catch (HttpListenerException exception)
+            {
+                localOnly.Close();
+                logger.LogDebug(exception, "Web controller: cannot bind {Url}.", url);
+            }
         }
-        catch (HttpListenerException exception)
-        {
-            localOnly.Close();
-            logger.LogError(exception, "Web controller: could not start on port {Port} at all.", Port);
-            return null;
-        }
+
+        logger.LogError("Web controller: no local listener available starting at port {Port}.", Port);
+        return null;
     }
 
     private async Task HandleContextAsync(HttpListenerContext context, CancellationToken stoppingToken)
@@ -250,6 +262,13 @@ public sealed class WebControllerServer(
         {
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+            if (UsesAlternatePort && !IPAddress.IsLoopback(context.Request.RemoteEndPoint.Address))
+            {
+                context.Response.StatusCode = 403;
+                context.Response.Close();
+                return;
+            }
 
             // The lighting API answers before the page check below. That
             // check accepts the token from the query string, which is right

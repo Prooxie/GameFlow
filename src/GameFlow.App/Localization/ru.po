@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Не удалось создать сеанс. Выберите другой порт."
 
 msgid "UiOverlayUnavailable"
-msgstr "Запустите веб-сервер для получения ссылки OBS."
+msgstr "Ссылка OBS недоступна. Закройте другие экземпляры GameFlow и перезапустите этот."
+
+msgid "UiOverlayManualCopy"
+msgstr "Буфер обмена недоступен. Выделите и скопируйте ссылку ниже."
+
+msgid "UiOverlayPortBusy"
+msgstr "Порт занят. Чтобы подключить телефоны, закройте другие экземпляры GameFlow и перезапустите этот."
 
 msgid "UiOverlayCopied"
 msgstr "Ссылка скопирована. Вставьте её в источник Браузер в OBS."

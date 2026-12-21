@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "No se pudo crear la sesión. Prueba otro puerto."
 
 msgid "UiOverlayUnavailable"
-msgstr "Inicia el servidor web para obtener un enlace de OBS."
+msgstr "Enlace de OBS no disponible. Cierra las demás instancias de GameFlow y reinicia esta."
+
+msgid "UiOverlayManualCopy"
+msgstr "Portapapeles no disponible. Selecciona y copia el enlace de abajo."
+
+msgid "UiOverlayPortBusy"
+msgstr "El puerto está ocupado. Cierra las demás instancias de GameFlow y reinicia esta para conectar teléfonos."
 
 msgid "UiOverlayCopied"
 msgstr "Enlace copiado. Pégalo en una fuente de navegador en OBS."

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -109,6 +110,63 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
             Assert.Empty(model.StatusText);
         }
         finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task ObsLinksReachThisInstanceWhenThePreferredPortIsBusy() => Run(async services =>
+    {
+        using var busy = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Any, 0);
+        busy.Start();
+        var server = services.GetRequiredService<GameFlow.Infrastructure.Runtime.Web.WebControllerServer>();
+        server.Port = ((System.Net.IPEndPoint)busy.LocalEndpoint).Port;
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        services.GetRequiredService<InputDeviceCatalog>().ReplaceDevices("test", [Pad("Pad")]);
+        registry.AssignDevice(slot.Id, "Pad");
+        var model = services.GetRequiredService<ShellViewModel>();
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = model;
+        window.Show();
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await server.StartAsync(timeout.Token);
+            while (!server.IsRunning) await Task.Delay(20, timeout.Token);
+            Assert.True(server.UsesAlternatePort);
+            Assert.Empty(server.PhoneLink(0));
+            using var client = new HttpClient(new HttpClientHandler { UseProxy = false });
+            foreach (var side in new[] { "Physical", "Virtual" })
+            {
+                Dispatcher.UIThread.RunJobs();
+                var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == $"Copy{side}Overlay");
+                button.BringIntoView();
+                Dispatcher.UIThread.RunJobs();
+                var position = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(position, MouseButton.Left);
+                window.MouseUp(position, MouseButton.Left);
+                var expected = OverlayUrl.Build(server.LocalUrl, slot.Id, null, side == "Physical");
+                var clipboard = window.Clipboard;
+                Assert.NotNull(clipboard);
+                var url = await clipboard.TryGetTextAsync();
+                for (var attempt = 0; attempt < 50 && url != expected; attempt++)
+                {
+                    await Task.Delay(20, timeout.Token);
+                    url = await clipboard.TryGetTextAsync();
+                }
+                Assert.Equal(expected, url);
+                Assert.Equal(UiTextResources.Get("UiOverlayCopied"), model.StatusText);
+                using var response = await client.GetAsync(url, timeout.Token);
+                response.EnsureSuccessStatusCode();
+                Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+                window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            }
+        }
+        finally
+        {
+            await server.StopAsync(CancellationToken.None);
+            window.Close();
+        }
     });
 
     [Fact]

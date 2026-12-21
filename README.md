@@ -214,6 +214,8 @@ Browser vibration and motion features depend on browser support and permissions.
 3. Enable active-input text or hold duration if you need them.
 4. Select **Copy OBS link** and paste the URL into an OBS Browser source.
 
+The pop-up shows the URL so you can also copy it manually. If another app or GameFlow instance occupies port 8080, GameFlow tries local ports 8081–8088. Copy the link again after a port change. For phone sharing, free port 8080 and restart GameFlow.
+
 The overlay follows the selected physical or virtual panel.
 It uses the same geometry and snapshots as the native view.
 Each panel has an independent background.

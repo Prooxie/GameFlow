@@ -111,6 +111,7 @@ public sealed class OverlayPanelViewModel : ViewModelBase
                 return UiTextResources.Get("UiServerStopped");
             }
 
+            if (server.UsesAlternatePort) return UiTextResources.Get("UiOverlayPortBusy");
             if (IsLocalOnly)
             {
                 return restartNeeded
@@ -144,7 +145,7 @@ public sealed class OverlayPanelViewModel : ViewModelBase
     /// where it can help, and never while a prompt is already open.
     /// </summary>
     public bool CanAllowThroughFirewall =>
-        WindowsFirewallAccess.IsSupported && server.AllowsRemote && server.IsRunning && !firewallBusy && !restartNeeded &&
+        WindowsFirewallAccess.IsSupported && server.AllowsRemote && server.IsRunning && !server.UsesAlternatePort && !firewallBusy && !restartNeeded &&
         (firewall != FirewallRuleState.Active || IsLocalOnly);
 
     /// <summary>True when the server could bind only to localhost, so no other device can reach it.</summary>

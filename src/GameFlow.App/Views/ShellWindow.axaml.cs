@@ -139,7 +139,6 @@ public partial class ShellWindow : Window
             shellViewModel.DeviceSettingsRequested -= OnDeviceSettingsRequested;
             shellViewModel.WalkthroughRequested -= OnWalkthroughRequested;
             shellViewModel.PhoneControllerRequested -= OnPhoneControllerRequested;
-            shellViewModel.OverlayUrlCopyRequested -= OnOverlayUrlCopyRequested;
             shellViewModel.KeyboardMouseMapRequested -= OnKeyboardMouseMapRequested;
         }
 
@@ -152,7 +151,6 @@ public partial class ShellWindow : Window
             shellViewModel.DeviceSettingsRequested += OnDeviceSettingsRequested;
             shellViewModel.WalkthroughRequested += OnWalkthroughRequested;
             shellViewModel.PhoneControllerRequested += OnPhoneControllerRequested;
-            shellViewModel.OverlayUrlCopyRequested += OnOverlayUrlCopyRequested;
             shellViewModel.KeyboardMouseMapRequested += OnKeyboardMouseMapRequested;
         }
     }
@@ -299,33 +297,38 @@ public partial class ShellWindow : Window
         }
     }
 
-    /// <summary>
-    /// A dashboard panel's "Copy OBS link" — puts that surface's overlay URL
-    /// on the clipboard. The panel built the URL; only the window owns the
-    /// clipboard.
-    /// </summary>
-    private async void OnOverlayUrlCopyRequested(object? sender, string url)
+    private async void CopyOverlay(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (GetTopLevel(this)?.Clipboard is not { } clipboard)
+        if (sender is not Button { DataContext: DashboardControllerPanelViewModel panel } button ||
+            shellViewModel is not { } model) return;
+
+        var url = model.GetOverlayUrl(panel, button.Name == "CopyPhysicalOverlay");
+        var message = UiTextResources.Get("UiOverlayUnavailable");
+        var content = new StackPanel { Width = 330, Spacing = 8 };
+        var status = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        content.Children.Add(status);
+        if (url is not null)
         {
-            return;
+            message = UiTextResources.Get("UiOverlayManualCopy");
+            content.Children.Add(new TextBox { Text = url, IsReadOnly = true });
+            if (Clipboard is { } clipboard)
+            {
+                try
+                {
+                    await clipboard.SetTextAsync(url);
+                    message = UiTextResources.Get("UiOverlayCopied");
+                }
+                catch (Exception exception)
+                {
+                    Log.Warning(exception, "Copying the OBS link failed. Showing the selectable URL.");
+                }
+            }
         }
 
-        if (string.IsNullOrEmpty(url))
-        {
-            shellViewModel?.ReportStatus(UiTextResources.Get("UiOverlayUnavailable"));
-            return;
-        }
-
-        try
-        {
-            await clipboard.SetTextAsync(url);
-            shellViewModel?.ReportStatus(UiTextResources.Get("UiOverlayCopied"));
-        }
-        catch (Exception exception)
-        {
-            Log.Warning(exception, "Copying the overlay URL from the dashboard failed.");
-        }
+        model.ReportStatus(message);
+        status.Text = message;
+        if (!isClosing && GetTopLevel(button) == this)
+            new Flyout { Content = content }.ShowAt(button);
     }
 
     /// <summary>
@@ -447,7 +450,6 @@ public partial class ShellWindow : Window
             shellViewModel.DeviceSettingsRequested -= OnDeviceSettingsRequested;
             shellViewModel.WalkthroughRequested -= OnWalkthroughRequested;
             shellViewModel.PhoneControllerRequested -= OnPhoneControllerRequested;
-            shellViewModel.OverlayUrlCopyRequested -= OnOverlayUrlCopyRequested;
             shellViewModel.KeyboardMouseMapRequested -= OnKeyboardMouseMapRequested;
         }
         shellViewModel = null;

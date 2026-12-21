@@ -1,6 +1,4 @@
 using System.ComponentModel;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using GameFlow.App.Services;
 using GameFlow.Core.Enums;
 using GameFlow.Infrastructure.Runtime.Input;
@@ -192,14 +190,6 @@ public sealed class DashboardControllerPanelViewModel : ViewModelBase, IDisposab
 
     /// <summary>The user picked a background; the argument is true for the physical surface.</summary>
     public event EventHandler<bool>? BackgroundPicked;
-
-    /// <summary>The user asked for a surface's OBS link; the argument is true for the physical surface.</summary>
-    public event EventHandler<bool>? OverlayLinkRequested;
-
-    public ICommand CopyPhysicalOverlayCommand => copyPhysicalOverlay ??= new RelayCommand(() => OverlayLinkRequested?.Invoke(this, true));
-    public ICommand CopyVirtualOverlayCommand => copyVirtualOverlay ??= new RelayCommand(() => OverlayLinkRequested?.Invoke(this, false));
-    private ICommand? copyPhysicalOverlay;
-    private ICommand? copyVirtualOverlay;
 
     private bool overlayInputText;
     public bool OverlayInputText { get => overlayInputText; set => SetProperty(ref overlayInputText, value); }

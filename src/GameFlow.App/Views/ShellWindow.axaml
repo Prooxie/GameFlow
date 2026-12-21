@@ -539,7 +539,7 @@
                               <Button Classes="ghost" Padding="8,3" FontSize="11"
                                       Content="{DynamicResource Ui.UiCopyOBSLink}"
                                       ToolTip.Tip="{DynamicResource Ui.UiCopiesTheOBSBrowserSourceURLForThisPhysical}"
-                                      Command="{Binding CopyPhysicalOverlayCommand}" />
+                                      Name="CopyPhysicalOverlay" Click="CopyOverlay" />
                             </StackPanel>
                           </StackPanel>
                           <StackPanel Grid.Column="1" Spacing="6"
@@ -595,7 +595,7 @@
                             <Button Classes="ghost" Padding="8,3" FontSize="11"
                                     Content="{DynamicResource Ui.UiCopyOBSLink}"
                                     ToolTip.Tip="{DynamicResource Ui.UiCopiesTheOBSBrowserSourceURLForThisVirtual}"
-                                    Command="{Binding CopyVirtualOverlayCommand}" />
+                                    Name="CopyVirtualOverlay" Click="CopyOverlay" />
                           </StackPanel>
                           </StackPanel>
                           <!--

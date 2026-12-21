@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Cannot host on this port. Try another port."
 
 msgid "UiOverlayUnavailable"
-msgstr "Start the web server to get an OBS link."
+msgstr "OBS link unavailable. Close other copies of GameFlow and restart this one."
+
+msgid "UiOverlayManualCopy"
+msgstr "Clipboard unavailable. Select and copy the link below."
+
+msgid "UiOverlayPortBusy"
+msgstr "The sharing port is busy. Close other copies of GameFlow and restart to connect phones."
 
 msgid "UiOverlayCopied"
 msgstr "Link copied. Paste it into a Browser source in OBS."

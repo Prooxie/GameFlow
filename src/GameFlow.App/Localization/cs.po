@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Na tomto portu nelze hostovat. Zkuste jiný port."
 
 msgid "UiOverlayUnavailable"
-msgstr "Pro získání odkazu OBS spusťte webový server."
+msgstr "Server OBS nelze spustit. Zavřete ostatní instance GameFlow a tuto restartujte."
+
+msgid "UiOverlayManualCopy"
+msgstr "Schránka není dostupná. Vyberte a zkopírujte odkaz níže."
+
+msgid "UiOverlayPortBusy"
+msgstr "Port pro sdílení je obsazený. Chcete-li připojit telefony, zavřete ostatní instance GameFlow a tuto restartujte."
 
 msgid "UiOverlayCopied"
 msgstr "Odkaz zkopírován. Vložte ho v OBS do zdroje Prohlížeč."

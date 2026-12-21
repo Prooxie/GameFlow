@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Hosting an diesem Port fehlgeschlagen. Anderen Port wählen."
 
 msgid "UiOverlayUnavailable"
-msgstr "Für den OBS-Link den Webserver starten."
+msgstr "Der OBS-Link ist nicht verfügbar. Schließe andere GameFlow-Instanzen und starte diese neu."
+
+msgid "UiOverlayManualCopy"
+msgstr "Zwischenablage nicht verfügbar. Markiere und kopiere den Link unten."
+
+msgid "UiOverlayPortBusy"
+msgstr "Der Freigabeport ist belegt. Schließe andere GameFlow-Instanzen und starte diese neu, um Telefone zu verbinden."
 
 msgid "UiOverlayCopied"
 msgstr "Link kopiert. In OBS als Browserquelle einfügen."

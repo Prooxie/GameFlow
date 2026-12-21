@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Nie można uruchomić sesji. Spróbuj innego portu."
 
 msgid "UiOverlayUnavailable"
-msgstr "Uruchom serwer WWW, aby uzyskać link do OBS."
+msgstr "Łącze OBS jest niedostępne. Zamknij pozostałe wystąpienia GameFlow i uruchom to ponownie."
+
+msgid "UiOverlayManualCopy"
+msgstr "Schowek jest niedostępny. Zaznacz i skopiuj poniższe łącze."
+
+msgid "UiOverlayPortBusy"
+msgstr "Port udostępniania jest zajęty. Aby podłączyć telefony, zamknij pozostałe wystąpienia GameFlow i uruchom to ponownie."
 
 msgid "UiOverlayCopied"
 msgstr "Skopiowano link. Wklej go w źródle Przeglądarka w OBS."

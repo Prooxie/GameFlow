@@ -3046,7 +3046,13 @@ msgid "UiHostFailed"
 msgstr "Impossible d’héberger la session. Essayez un autre port."
 
 msgid "UiOverlayUnavailable"
-msgstr "Démarrez le serveur web pour obtenir le lien OBS."
+msgstr "Lien OBS indisponible. Fermez les autres instances de GameFlow et redémarrez celle-ci."
+
+msgid "UiOverlayManualCopy"
+msgstr "Presse-papiers indisponible. Sélectionnez et copiez le lien ci-dessous."
+
+msgid "UiOverlayPortBusy"
+msgstr "Le port de partage est occupé. Fermez les autres instances de GameFlow et redémarrez celle-ci pour connecter des téléphones."
 
 msgid "UiOverlayCopied"
 msgstr "Lien copié. Collez-le dans une source Navigateur dans OBS."
