@@ -135,15 +135,8 @@ public partial class ControllerSurface : UserControl
 
     private void OnSurfaceClicked(object? sender, ThemeClickEventArgs e)
     {
-        // Forward the (X, Y) in theme-local coordinates to the VM's
-        // hit-tester / SelectElement pipeline.
-        var vm = boundViewModel;
-        if (vm is null) { return; }
-
-        if (vm.ClickAtCommand.CanExecute(null))
-        {
-            vm.ClickAtCommand.Execute((e.X, e.Y));
-        }
+        // Reuse the exact visible sprite hit, including live slider travel and transparent edges.
+        boundViewModel?.SelectElementCommand.Execute(e.ElementId);
     }
 
     private void PushVisualState()

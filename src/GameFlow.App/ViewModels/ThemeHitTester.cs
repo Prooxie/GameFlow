@@ -59,12 +59,13 @@ public static class ThemeHitTester
     /// <see langword="null"/> when the point doesn't fall on any
     /// mappable region.
     /// </summary>
-    public static ThemeHitResult? TryHit(ThemeDocument document, double x, double y)
+    public static ThemeHitResult? TryHit(ThemeDocument document, double x, double y,
+        IFleeSymbols? symbols = null, Func<ThemeHitResult, double, double, bool>? contains = null)
     {
         ThemeHitResult? topmost = null;
         foreach (var node in document.Children)
         {
-            WalkAndHit(node, x, y, 0, 0, null, ref topmost);
+            WalkAndHit(node, x, y, 0, 0, null, symbols, contains, ref topmost);
         }
         return topmost;
     }
@@ -83,6 +84,7 @@ public static class ThemeHitTester
         double x, double y,
         double offsetX, double offsetY,
         string? currentInputBinding,
+        IFleeSymbols? symbols, Func<ThemeHitResult, double, double, bool>? contains,
         ref ThemeHitResult? topmost)
     {
         var nx = offsetX + node.X;
@@ -97,7 +99,7 @@ public static class ThemeHitTester
                     var nestedBinding = FleeVariables.FirstName(show.Input) ?? currentInputBinding;
                     foreach (var child in show.Children)
                     {
-                        WalkAndHit(child, x, y, nx, ny, nestedBinding, ref topmost);
+                        WalkAndHit(child, x, y, nx, ny, nestedBinding, symbols, contains, ref topmost);
                     }
                 }
                 return;
@@ -109,7 +111,7 @@ public static class ThemeHitTester
                 // ring" (analog axes), rather than letting every nested
                 // ImageNode return the same click id and clobber the
                 // analog selection. Handled out-of-line.
-                HitTestSlider(slider, x, y, nx, ny, ref topmost);
+                HitTestSlider(slider, x, y, nx, ny, symbols, contains, ref topmost);
                 return;
 
             case ImageNode image:
@@ -130,14 +132,15 @@ public static class ThemeHitTester
                         var id = MapInputExpressionToElementId(currentInputBinding);
                         if (id is not null)
                         {
-                            topmost = new ThemeHitResult(id,
+                            var candidate = new ThemeHitResult(id,
                                 new Avalonia.Rect(rectX, rectY, image.Width, image.Height),
                                 string.IsNullOrWhiteSpace(image.ImagePath) ? null : image.ImagePath);
+                            if (contains?.Invoke(candidate, x, y) != false) topmost = candidate;
                         }
                     }
                     foreach (var child in image.Children)
                     {
-                        WalkAndHit(child, x, y, nx, ny, currentInputBinding, ref topmost);
+                        WalkAndHit(child, x, y, nx, ny, currentInputBinding, symbols, contains, ref topmost);
                     }
                 }
                 return;
@@ -157,14 +160,15 @@ public static class ThemeHitTester
                         var triggerId = MapInputExpressionToElementId(expr);
                         if (triggerId is not null)
                         {
-                            topmost = new ThemeHitResult(triggerId,
+                            var candidate = new ThemeHitResult(triggerId,
                                 new Avalonia.Rect(rectX, rectY, bar.Width, bar.Height),
                                 string.IsNullOrWhiteSpace(bar.ImagePath) ? null : bar.ImagePath);
+                            if (contains?.Invoke(candidate, x, y) != false) topmost = candidate;
                         }
                     }
                     foreach (var child in bar.Children)
                     {
-                        WalkAndHit(child, x, y, nx, ny, currentInputBinding, ref topmost);
+                        WalkAndHit(child, x, y, nx, ny, currentInputBinding, symbols, contains, ref topmost);
                     }
                 }
                 return;
@@ -172,7 +176,7 @@ public static class ThemeHitTester
             default:
                 foreach (var child in node.Children)
                 {
-                    WalkAndHit(child, x, y, nx, ny, currentInputBinding, ref topmost);
+                    WalkAndHit(child, x, y, nx, ny, currentInputBinding, symbols, contains, ref topmost);
                 }
                 return;
         }
@@ -300,6 +304,7 @@ public static class ThemeHitTester
         SliderNode slider,
         double x, double y,
         double offsetX, double offsetY,
+        IFleeSymbols? symbols, Func<ThemeHitResult, double, double, bool>? contains,
         ref ThemeHitResult? topmost)
     {
         // Primary = first ImageNode child (the always-rendered stick
@@ -312,6 +317,12 @@ public static class ThemeHitTester
         }
         if (primary is null) { return; }
 
+        if (symbols is not null)
+        {
+            offsetX += slider.InputX.Evaluate(symbols);
+            offsetY += slider.InputY.Evaluate(symbols);
+        }
+
         var rectX = offsetX + primary.X - (primary.Center ? primary.Width / 2 : 0);
         var rectY = offsetY + primary.Y - (primary.Center ? primary.Height / 2 : 0);
 
@@ -321,7 +332,17 @@ public static class ThemeHitTester
 
         // Determine which stick this is from the slider's InputX/Y
         // formula (e.g. "stick_left:x * 25" → left stick).
-        var binding = GuessSliderStickBinding(slider) ?? string.Empty;
+        var binding = GuessSliderStickBinding(slider);
+        if (binding is null)
+        {
+            // Xbox themes also animate the triggers with slider nodes.
+            var trigger = MapInputExpressionToElementId(FleeVariables.FirstName(slider.InputY))
+                ?? MapInputExpressionToElementId(FleeVariables.FirstName(slider.InputX));
+            if (trigger is null) return;
+            var hit = new ThemeHitResult(trigger, new Avalonia.Rect(rectX, rectY, primary.Width, primary.Height), primary.ImagePath);
+            if (contains?.Invoke(hit, x, y) != false) topmost = hit;
+            return;
+        }
         var isLeft = binding.Contains("stick_left", StringComparison.OrdinalIgnoreCase);
 
         // Normalised distance from the centre of the well's ellipse.
@@ -338,8 +359,9 @@ public static class ThemeHitTester
             ? (isLeft ? "LeftStick.Button" : "RightStick.Button")
             : (isLeft ? "LeftStick" : "RightStick");
 
-        topmost = new ThemeHitResult(id,
+        var candidate = new ThemeHitResult(id,
             new Avalonia.Rect(rectX, rectY, primary.Width, primary.Height),
             string.IsNullOrWhiteSpace(primary.ImagePath) ? null : primary.ImagePath);
+        if (contains?.Invoke(candidate, x, y) != false) topmost = candidate;
     }
 }

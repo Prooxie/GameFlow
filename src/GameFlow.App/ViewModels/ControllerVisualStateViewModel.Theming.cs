@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using GameFlow.Core.Models;
 using GameFlow.Infrastructure.Theming;
 using GameFlow.Infrastructure.Theming.Models;
@@ -23,7 +21,6 @@ namespace GameFlow.App.ViewModels;
 /// <item><see cref="SelectedThemeVariant"/> — the user's pick (drives <see cref="ActiveTheme"/>);</item>
 /// <item><see cref="IsPhysicalView"/> — when true, only the base layer renders (no active overlays);</item>
 /// <item><see cref="PanelBackgroundBrush"/> — user background preset; empty follows the app theme (see <see cref="PanelOverlayBrush"/>);</item>
-/// <item><see cref="ClickAtCommand"/> — emits a logical-coordinate click for the host's click-to-map path.</item>
 /// </list>
 /// </summary>
 public sealed partial class ControllerVisualStateViewModel
@@ -230,44 +227,6 @@ public sealed partial class ControllerVisualStateViewModel
             panelBackgroundBrush = value ?? "";
             OnPropertyChanged(nameof(PanelBackgroundBrush));
             OnPropertyChanged(nameof(PanelOverlayBrush));
-        }
-    }
-
-    // ─── Click-to-map plumbing ─────────────────────────────────────────────
-
-    /// <summary>
-    /// Command bound to
-    /// <see cref="GameFlow.App.Views.ThemeSurface.Clicked"/>. Receives a
-    /// <c>(x, y)</c> tuple in theme-local coordinates (passed as a boxed
-    /// <see cref="ValueTuple{Double, Double}"/>) and resolves the hit
-    /// to a logical control id via <see cref="ThemeHitTester.TryHit"/>.
-    /// On a hit, it routes the element id through the existing
-    /// <see cref="SelectElementCommand"/> pipeline so click-to-map shares
-    /// the same selection path the programmatic art already uses.
-    ///
-    /// <para>
-    /// The parameter type is deliberately <see cref="object"/> rather
-    /// than a strongly-typed nullable tuple: CommunityToolkit's
-    /// <c>RelayCommand&lt;T?&gt;</c> has corner-cases around boxed
-    /// nullable value types that I'd rather not depend on.
-    /// </para>
-    /// </summary>
-    public ICommand ClickAtCommand =>
-        clickAtCommand ??= new RelayCommand<object?>(OnClickAt);
-    private RelayCommand<object?>? clickAtCommand;
-
-    private void OnClickAt(object? boxedPosition)
-    {
-        if (ActiveTheme is null) { return; }
-        if (boxedPosition is not (double x, double y))
-        {
-            return;
-        }
-
-        var hit = ThemeHitTester.TryHit(ActiveTheme.Document, x, y);
-        if (hit is not null && !string.IsNullOrWhiteSpace(hit.ElementId))
-        {
-            SelectElementCommand.Execute(hit.ElementId);
         }
     }
 

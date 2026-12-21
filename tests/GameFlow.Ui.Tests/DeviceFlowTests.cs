@@ -171,6 +171,115 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
     });
 
     [Fact]
+    public void ControllerHoverFollowsTriggerTravel()
+    {
+        var document = new ThemeDocument
+        {
+            Children = [new SliderNode
+            {
+                InputY = FleeParser.Parse("triggers:l:analog * 18"),
+                Children = [new ImageNode { Width = 60, Height = 50 }]
+            }]
+        };
+        var symbols = new ControllerStateSymbols().UpdateSnapshot(new ControllerSnapshot { LeftTrigger = 1 });
+        Assert.Null(ThemeHitTester.TryHit(document, 30, 5, symbols));
+        var hit = ThemeHitTester.TryHit(document, 30, 60, symbols);
+        Assert.Equal("LeftTrigger.Button", hit?.ElementId);
+        Assert.Equal(18, hit!.Bounds.Y);
+    }
+
+    [Fact]
+    public Task ControllerHoverTracksArtworkInsideScrolledPanels() => Run(async _ =>
+    {
+        var folder = Environment.GetEnvironmentVariable("GAMEFLOW_DATA_DIRECTORY")!;
+        using (var icon = new RenderTargetBitmap(new PixelSize(100, 80)))
+        {
+            using (var context = icon.CreateDrawingContext())
+                context.FillRectangle(Avalonia.Media.Brushes.White, new Rect(10, 10, 60, 60));
+            icon.Save(Path.Combine(folder, "button.png"), new PngBitmapEncoderOptions());
+        }
+        var document = new ThemeDocument
+        {
+            BaseDirectory = folder,
+            Width = 800,
+            Height = 400,
+            Children = [new ShowHideNode
+            {
+                Input = FleeParser.Parse("quad_right:s"),
+                Children =
+                [
+                    new ImageNode { X = 600, Y = 140, Width = 100, Height = 80, ImagePath = "button.png" },
+                    new ImageNode { X = 250, Y = 140, Width = 100, Height = 80, ImagePath = "button.png" }
+                ]
+            }]
+        };
+        var surface = new ThemeSurface
+        {
+            ActiveTheme = new InstalledTheme("hover", "Hover", folder, document, ControllerVisualStyle.Xbox360),
+            Margin = new Thickness(53, 146, 26, 200),
+            Height = 259
+        };
+        var scroll = new ScrollViewer { Content = surface };
+        var window = new Window { Width = 650, Height = 389, Content = scroll, Background = Avalonia.Media.Brushes.Black };
+        window.Show();
+        try
+        {
+            string? clicked = null;
+            surface.Clicked += (_, e) => clicked = e.ElementId;
+            foreach (var (width, offset, delta) in new[] { (650, 73, 240), (650, 73, -110), (498, 110, 240), (861, 29, 240) })
+            {
+                window.Width = width;
+                scroll.Offset = new Vector(0, offset);
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var scale = Math.Min(surface.Bounds.Width / 800, surface.Bounds.Height / 400);
+                var center = surface.TranslatePoint(new Point(surface.Bounds.Width / 2 + scale * delta,
+                    surface.Bounds.Height / 2 - scale * 20), window)!.Value;
+                window.MouseMove(center);
+                await Task.Delay(150);
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                using var frame = window.CaptureRenderedFrame()!;
+                var pixels = new byte[frame.PixelSize.Width * frame.PixelSize.Height * 4];
+                var handle = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+                try { frame.CopyPixels(default, handle.AddrOfPinnedObject(), pixels.Length, frame.PixelSize.Width * 4); }
+                finally { handle.Free(); }
+                var count = 0;
+                for (var i = 0; i < pixels.Length; i += 4)
+                {
+                    if (pixels[i + 1] < 60 || Math.Abs(pixels[i] - pixels[i + 2]) < 70) continue;
+                    var x = i / 4 % frame.PixelSize.Width;
+                    var y = i / 4 / frame.PixelSize.Width;
+                    Assert.InRange(Math.Abs(x - center.X), 0, 30 * scale + 2);
+                    Assert.InRange(Math.Abs(y - center.Y), 0, 30 * scale + 2);
+                    count++;
+                }
+                Assert.InRange(count, (int)Math.Pow(60 * scale - 3, 2), (int)Math.Pow(60 * scale + 3, 2));
+                if (width == 861)
+                {
+                    // The sprite has a transparent right margin inside its rectangular bounds.
+                    window.MouseMove(center + new Vector(scale * 48, 0));
+                    Assert.Equal(Cursor.Default, surface.Cursor);
+                    var transparent = center + new Vector(scale * 48, 0);
+                    window.MouseDown(transparent, MouseButton.Left);
+                    window.MouseUp(transparent, MouseButton.Left);
+                    Assert.Null(clicked);
+                    window.MouseMove(center);
+                    window.MouseDown(center, MouseButton.Left);
+                    window.MouseUp(center, MouseButton.Left);
+                    Assert.Equal("South", clicked);
+                    Assert.NotEqual(Cursor.Default, surface.Cursor);
+                    scroll.Offset = new Vector(0, offset + 75);
+                    Dispatcher.UIThread.RunJobs();
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                    Assert.Equal(Cursor.Default, surface.Cursor);
+                }
+            }
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task ControllerArtworkUpdatesOnTheNextDisplayFrame() => Run(_ =>
     {
         var model = new ControllerVisualStateViewModel(_ => { }) { ThemeRegistry = new ThemeRegistry() };

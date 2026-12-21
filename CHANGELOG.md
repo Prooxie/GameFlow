@@ -7,6 +7,7 @@ The release workflow uses the matching section as its release notes.
 
 ## 1.4.0
 
+- Keep controller highlights aligned when resizing or scrolling. Hover and click now follow visible button edges and moving triggers.
 - Manage output and open controller settings or shared play directly from the dashboard.
 - Inspect device connections and recent messages in Activity. Clear the session history at any time.
 - Collapse navigation and switch between profile panes on smaller displays.

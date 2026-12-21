@@ -213,7 +213,7 @@ public sealed class ThemeSurface : Control
             {
                 Log.Information("ThemeSurface theme cleared.");
             }
-            highlightMaskCache.Clear();
+            Cursor = Cursor.Default;
             lightbarMaskCache.Clear();
             hoveredHit = null;
             pressedHit = null;
@@ -245,6 +245,9 @@ public sealed class ThemeSurface : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         BitmapDecoded -= OnBitmapDecoded;
+        StopTrackingPointer();
+        hoveredHit = pressedHit = null;
+        Cursor = Cursor.Default;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -488,12 +491,39 @@ public sealed class ThemeSurface : Control
     /// </summary>
     public event EventHandler<ThemeClickEventArgs>? Clicked;
 
-    /// <summary>
-    /// Last transform applied in Render — captured here so
-    /// OnPointerPressed can invert it without re-walking the document.
-    /// (uniformScale, offsetX, offsetY)
-    /// </summary>
-    private (double Scale, double OffsetX, double OffsetY) lastTransform;
+    // Layout can change between pointer delivery and the next paint. Both paths
+    // must use the current centered fit and the same device-pixel rounding.
+    private (double Scale, double OffsetX, double OffsetY) Fit(ThemeDocument doc, double scaling)
+    {
+        if (doc.Width <= 0 || doc.Height <= 0) return default;
+        var scaleX = Bounds.Width / doc.Width;
+        var scaleY = Bounds.Height / doc.Height;
+        var uniform = Math.Min(scaleX, scaleY);
+        if (uniform <= 0) return default;
+
+        var renderedW = doc.Width * uniform;
+        var renderedH = doc.Height * uniform;
+        var offsetX = (Bounds.Width - renderedW) / 2;
+        var offsetY = (Bounds.Height - renderedH) / 2;
+
+        if (scaling > 0)
+        {
+            offsetX = Math.Round(offsetX * scaling, MidpointRounding.AwayFromZero) / scaling;
+            offsetY = Math.Round(offsetY * scaling, MidpointRounding.AwayFromZero) / scaling;
+        }
+
+        return (uniform, offsetX, offsetY);
+    }
+
+    private Point? ThemePoint(Point p)
+    {
+        if (activeTheme is not { } theme) return null;
+        var doc = theme.Document;
+        var (scale, x, y) = Fit(doc, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0);
+        if (scale <= 0) return null;
+        var local = new Point((p.X - x) / scale, (p.Y - y) / scale);
+        return new Rect(0, 0, doc.Width, doc.Height).Contains(local) ? local : null;
+    }
 
     /// <summary>
     /// Theme units to DEVICE pixels for the frame being drawn — the
@@ -510,7 +540,7 @@ public sealed class ThemeSurface : Control
     // Painted on top of all the regular theme content at the end of
     // Render, in the SHAPE of the element itself: the element's own art
     // (the same overlay the theme shows for a real press) is used as an
-    // opacity mask and filled with the highlight tint — so hovering the
+    // alpha silhouette filled with the highlight tint — so hovering the
     // South button lights up a South-button silhouette, not a yellow
     // rectangle. Hover = lighter tint; held-down = stronger tint. There
     // is deliberately NO persistent selection state anymore: the
@@ -554,12 +584,9 @@ public sealed class ThemeSurface : Control
     private static readonly Pen HighlightOutlinePen = new(HighlightBrush, 2);
     private static readonly Pen HoverOutlinePen = new(HoverHighlightBrush, 2);
 
-    /// <summary>
-    /// Per-path opacity-mask brushes for the silhouette highlight. Tiny
-    /// (a handful of interactive elements per theme) but rebuilt at
-    /// most once per art path instead of once per 30 Hz repaint.
-    /// </summary>
-    private readonly Dictionary<string, ImageBrush?> highlightMaskCache = new(StringComparer.OrdinalIgnoreCase);
+    // Share a source-sized silhouette across views. Unlike an opacity-mask
+    // layer it cannot pick up a second viewport origin when clipped/scrolled.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, Silhouette> HighlightArt = new();
 
     /// <summary>Per-theme light masks, reused across live animation frames.</summary>
     private readonly Dictionary<string, ImageBrush?> lightbarMaskCache = new(StringComparer.OrdinalIgnoreCase);
@@ -603,6 +630,8 @@ public sealed class ThemeSurface : Control
             if (theme is null) { return; }
 
             symbols.UpdateSnapshot(snapshot);
+            // Sliders may move under a stationary pointer between frames.
+            if (pointerInWindow is not null) RefreshHover(redraw: false);
 
             // One-shot diagnostic: confirm the first time we see live
             // button data flow into the surface. Useful for debugging
@@ -673,41 +702,9 @@ public sealed class ThemeSurface : Control
             var doc = theme.Document;
             if (doc.Width <= 0 || doc.Height <= 0) { return; }
 
-            var scaleX = Bounds.Width / doc.Width;
-            var scaleY = Bounds.Height / doc.Height;
-            var uniform = Math.Min(scaleX, scaleY);
-            if (uniform <= 0) { return; }
-
-            var renderedW = doc.Width * uniform;
-            var renderedH = doc.Height * uniform;
-            var offsetX = (Bounds.Width - renderedW) / 2;
-            var offsetY = (Bounds.Height - renderedH) / 2;
-
-            // Snap the origin to a whole DEVICE pixel.
-            //
-            // Centring produces a fractional offset almost always, and a
-            // fractional origin means every bitmap in the theme is resampled
-            // across pixel boundaries and every thin outline lands between two
-            // pixels — so the art looks soft and the outlines look slightly
-            // misplaced. It varies with DPI, resolution and aspect ratio
-            // because all three change how a fractional control coordinate
-            // maps onto the device grid: at 125% scaling an offset of x.5
-            // control units is x.625 device pixels, which cannot be drawn
-            // crisply at any filter quality.
-            //
-            // Rounding in DEVICE space and converting back is what makes this
-            // correct at fractional scalings; rounding the control coordinate
-            // alone would still leave a fractional device offset.
             var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
-            if (scaling > 0)
-            {
-                offsetX = Math.Round(offsetX * scaling, MidpointRounding.AwayFromZero) / scaling;
-                offsetY = Math.Round(offsetY * scaling, MidpointRounding.AwayFromZero) / scaling;
-            }
-
-            // Capture transform so OnPointerPressed can invert it without
-            // re-walking the document. Stored in display (control) pixels.
-            lastTransform = (uniform, offsetX, offsetY);
+            var (uniform, offsetX, offsetY) = Fit(doc, scaling);
+            if (uniform <= 0) return;
 
             // Device pixels per theme unit, for the display-sized bitmap cache.
             // Uses the same scaling the origin snap above rounds against, so a
@@ -845,32 +842,38 @@ public sealed class ThemeSurface : Control
     {
         base.OnPointerMoved(e);
 
-        // Hover-to-map is a physical-input affordance only — there's
-        // nothing to configure by hovering the virtual/output side, and
-        // showing the same highlight there was misleading (it looked
-        // clickable but silently did nothing useful).
-        if (activeTheme is null) { return; }
-        if (lastTransform.Scale <= 0) { return; }
+        if (TopLevel.GetTopLevel(this) is not { } root) return;
+        if (pointerInWindow is null) LayoutUpdated += OnHoverLayoutUpdated;
+        pointerInWindow = e.GetPosition(root);
+        RefreshHover(redraw: true);
+    }
 
-        var p = e.GetPosition(this);
-        var localX = (p.X - lastTransform.OffsetX) / lastTransform.Scale;
-        var localY = (p.Y - lastTransform.OffsetY) / lastTransform.Scale;
+    private Point? pointerInWindow;
 
-        var doc = activeTheme.Document;
-        ThemeHitResult? newHit = null;
-        if (localX >= 0 && localY >= 0 && localX <= doc.Width && localY <= doc.Height)
-        {
-            newHit = ThemeHitTester.TryHit(doc, localX, localY);
-        }
+    private void StopTrackingPointer()
+    {
+        LayoutUpdated -= OnHoverLayoutUpdated;
+        pointerInWindow = null;
+    }
 
-        if (newHit?.ElementId != hoveredHit?.ElementId)
+    private void OnHoverLayoutUpdated(object? sender, EventArgs e) => RefreshHover(redraw: true);
+
+    private void RefreshHover(bool redraw)
+    {
+        if (pointerInWindow is not { } pointer || TopLevel.GetTopLevel(this) is not { } root) return;
+        var newHit = root.TranslatePoint(pointer, this) is { } local &&
+                     ThemePoint(local) is { } p && activeTheme is { } theme
+            ? ThemeHitTester.TryHit(theme.Document, p.X, p.Y, symbols, ContainsArtwork)
+            : null;
+
+        if (newHit != hoveredHit)
         {
             hoveredHit = newHit;
             // Cursor affordance — Hand when over a mappable element,
             // default arrow otherwise. The user sees "this is
             // clickable" before they even press.
             Cursor = newHit is not null ? HandCursor : Cursor.Default;
-            InvalidateVisual();
+            if (redraw) InvalidateVisual();
         }
     }
 
@@ -881,6 +884,7 @@ public sealed class ThemeSurface : Control
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        StopTrackingPointer();
         if (hoveredHit is not null || pressedHit is not null)
         {
             hoveredHit = null;
@@ -900,40 +904,31 @@ public sealed class ThemeSurface : Control
     {
         base.OnPointerPressed(e);
 
-        // Same restriction as hover — click-to-map configures a physical
-        // button's behavior, which is meaningless on the virtual/output
-        // side.
         if (Clicked is null) { return; }
         if (activeTheme is null) { return; }
-        if (lastTransform.Scale <= 0) { return; }
+        if (ThemePoint(e.GetPosition(this)) is not { } point) return;
 
         // Only respond to primary-button clicks; let middle/right
         // bubble through for context-menu binding elsewhere.
         var pointerProps = e.GetCurrentPoint(this).Properties;
         if (!pointerProps.IsLeftButtonPressed) { return; }
 
-        var p = e.GetPosition(this);
-        var localX = (p.X - lastTransform.OffsetX) / lastTransform.Scale;
-        var localY = (p.Y - lastTransform.OffsetY) / lastTransform.Scale;
-
+        var (localX, localY) = (point.X, point.Y);
         var doc = activeTheme.Document;
-        if (localX < 0 || localY < 0 || localX > doc.Width || localY > doc.Height)
-        {
-            return;
-        }
 
         // Light the pressed element for exactly as long as the button
         // is physically held — mirroring how the theme's own press
         // overlay behaves during play. OnPointerReleased / capture-lost
         // / pointer-exited all clear it; nothing persists afterwards.
-        var pressed = ThemeHitTester.TryHit(doc, localX, localY);
-        if (pressed?.ElementId != pressedHit?.ElementId)
+        var pressed = ThemeHitTester.TryHit(doc, localX, localY, symbols, ContainsArtwork);
+        if (pressed != pressedHit)
         {
             pressedHit = pressed;
             InvalidateVisual();
         }
 
-        Clicked.Invoke(this, new ThemeClickEventArgs(localX, localY));
+        if (pressed is null) return;
+        Clicked.Invoke(this, new ThemeClickEventArgs(localX, localY, pressed.ElementId));
         e.Handled = true;
     }
 
@@ -966,50 +961,14 @@ public sealed class ThemeSurface : Control
         }
     }
 
-    /// <summary>
-    /// Tints one hit element through its own artwork, so the highlight
-    /// takes the SHAPE of the control — an irregular bumper, a D-pad arm,
-    /// a trigger — instead of a rectangle that fits none of them.
-    ///
-    /// <para>
-    /// Hover and press share this one path, differing only in alpha. Hover
-    /// used to be drawn a completely different way: eight copies of the
-    /// mask, shifted by a fixed 1.6–2.25, formed a ring, and the entire
-    /// document was then repainted through the unshifted mask to carve the
-    /// interior back out. Both halves were broken.
-    /// </para>
-    ///
-    /// <para>
-    /// The offsets were in THEME units, and the surface scales the whole
-    /// document to fit the panel. At a dashboard's usual scale of about
-    /// 0.29 that ring came out well under one device pixel — a smear
-    /// rather than an outline — and it thickened as the window grew, which
-    /// is exactly the "hover looks wrong unless the window is maximised"
-    /// report. Nothing about the ring was expressed in the units it was
-    /// eventually drawn in.
-    /// </para>
-    ///
-    /// <para>
-    /// The interior-restoring repaint was worse: it walked and drew every
-    /// node in the document, clipped to the hovered element's mask
-    /// RECTANGLE, so any neighbouring artwork overlapping that rectangle
-    /// painted over the element too — the "sometimes it is not done right"
-    /// half. It also put a second full render of the theme inside every
-    /// frame the pointer was over a control.
-    /// </para>
-    /// </summary>
+    /// <summary>Draw the alpha silhouette in the exact coordinate space of the original sprite.</summary>
     private void DrawElementHighlight(DrawingContext ctx, ThemeHitResult hit, bool pressed)
     {
         var theme = activeTheme;
         var mask = theme is null ? null : GetHighlightMask(theme, hit.ShapeImagePath);
         var brush = pressed ? HighlightBrush : HoverHighlightBrush;
 
-        // One line per element, the first time it is highlighted. A
-        // highlight that comes out as a plain rectangle has two causes that
-        // look identical on screen — no silhouette art for the element, so
-        // the rounded-rect fallback below is drawing, or art that resolved
-        // but whose opacity mask is not being applied — and nothing in the
-        // log distinguished them.
+        // Record whether an authored silhouette or a geometry fallback was used.
         if (highlightDiagnosed.Add(hit.ElementId))
         {
             Log.Information(
@@ -1024,9 +983,9 @@ public sealed class ThemeSurface : Control
 
         if (mask is not null)
         {
-            using (ctx.PushOpacityMask(mask, hit.Bounds))
+            using (ctx.PushOpacity(brush.Color.A / 255.0))
             {
-                ctx.FillRectangle(brush, hit.Bounds);
+                ctx.DrawImage(mask.Image, hit.Bounds);
             }
 
             return;
@@ -1053,44 +1012,51 @@ public sealed class ThemeSurface : Control
         "LeftStick" or "RightStick" or
         "LeftStick.Button" or "RightStick.Button";
 
-    private ImageBrush? GetHighlightMask(InstalledTheme theme, string? imagePath)
+    private sealed record Silhouette(Bitmap Image, byte[] Alpha);
+
+    private bool ContainsArtwork(ThemeHitResult hit, double x, double y)
+    {
+        if (activeTheme is null || GetHighlightMask(activeTheme, hit.ShapeImagePath) is not { } art)
+            return true;
+        var size = art.Image.PixelSize;
+        var column = Math.Clamp((int)((x - hit.Bounds.X) * size.Width / hit.Bounds.Width), 0, size.Width - 1);
+        var row = Math.Clamp((int)((y - hit.Bounds.Y) * size.Height / hit.Bounds.Height), 0, size.Height - 1);
+        return art.Alpha[row * size.Width + column] > 0;
+    }
+
+    private static Silhouette? GetHighlightMask(InstalledTheme theme, string? imagePath)
     {
         if (string.IsNullOrWhiteSpace(imagePath))
         {
             return null;
         }
 
-        if (highlightMaskCache.TryGetValue(imagePath, out var cached))
-        {
-            return cached;
-        }
-
         var bitmap = LoadBitmap(imagePath, theme);
-
-        // A null here is almost never "no art" — it is "not decoded YET".
-        // Theme bitmaps decode on a background thread and the first call
-        // for any image always returns null, with a repaint posted once it
-        // lands. Caching that null made it permanent, and it landed on
-        // exactly one class of art: the click/active overlays. Those are
-        // drawn only while a control is held, so unlike the D-pad arms,
-        // face buttons and trigger fills they are never decoded by an
-        // ordinary render — the first hover was always the first request,
-        // always got null, and cached it for the session. That is why L1,
-        // R1, the touchpad, Options/Share and the PS button fell back to a
-        // rectangle while everything else silhouetted correctly.
-        //
-        // Leaving it uncached costs one resolve per frame while a decode is
-        // in flight, which is a dictionary probe: LoadBitmap short-circuits
-        // both a completed decode and a genuinely missing file from its own
-        // caches.
-        if (bitmap is null)
+        // A pending background decode will invalidate the surface when ready.
+        if (bitmap is null) return null;
+        return HighlightArt.GetValue(bitmap, static source =>
         {
-            return null;
-        }
-
-        var mask = new ImageBrush(bitmap) { Stretch = Stretch.Fill };
-        highlightMaskCache[imagePath] = mask;
-        return mask;
+            var result = new WriteableBitmap(source.PixelSize, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using var buffer = result.Lock();
+            source.CopyPixels(buffer);
+            var row = new byte[buffer.Size.Width * 4];
+            var opacity = new byte[buffer.Size.Width * buffer.Size.Height];
+            var tint = HighlightBrush.Color;
+            for (var y = 0; y < buffer.Size.Height; y++)
+            {
+                var address = buffer.Address + y * buffer.RowBytes;
+                System.Runtime.InteropServices.Marshal.Copy(address, row, 0, row.Length);
+                for (var x = 0; x < row.Length; x += 4)
+                {
+                    var alpha = opacity[y * buffer.Size.Width + x / 4] = row[x + 3];
+                    row[x] = (byte)(tint.B * alpha / 255);
+                    row[x + 1] = (byte)(tint.G * alpha / 255);
+                    row[x + 2] = (byte)(tint.R * alpha / 255);
+                }
+                System.Runtime.InteropServices.Marshal.Copy(row, 0, address, row.Length);
+            }
+            return new Silhouette(result, opacity);
+        });
     }
 
     /// <summary>
@@ -2120,12 +2086,12 @@ public sealed class ThemeSurface : Control
 /// <summary>
 /// Carries a click position in theme-local (canvas) coordinates, i.e.
 /// the same coordinate space the theme.json's <c>x</c>/<c>y</c> fields
-/// use. The host typically funnels this into
-/// <see cref="GameFlow.App.ViewModels.ThemeHitTester"/> to resolve it
-/// to a logical button id.
+/// use, together with the resolved control under the pointer.
 /// </summary>
-public sealed class ThemeClickEventArgs(double x, double y) : EventArgs
+public sealed class ThemeClickEventArgs(double x, double y, string elementId) : EventArgs
 {
+    public string ElementId { get; } = elementId;
+
     /// <summary>Theme-local X coordinate of the click.</summary>
     public double X { get; } = x;
 
