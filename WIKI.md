@@ -2,7 +2,7 @@
 
 Deep reference for every system in GameFlow. For install/quick-start, see [README.md](README.md).
 
-## Shared play in 1.3.1
+## Shared play
 
 Follow the [host and guest instructions](README.md#share-a-controller-or-play-remotely). Each virtual slot remembers its mode. Connections and codes are session-only. Host up to 16 connections per port. To revoke access, disconnect the host and issue a new invite.
 

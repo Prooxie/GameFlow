@@ -7,14 +7,28 @@ The release workflow uses the matching section as its release notes.
 
 ## 1.4.0
 
-- Show a selectable URL and confirmation when copying an OBS link. If the usual web port is busy, use an available local port for OBS.
-- Keep controller highlights aligned when resizing or scrolling. Hover and click now follow visible button edges and moving triggers.
-- Manage output and open controller settings or shared play directly from the dashboard.
-- Inspect device connections and recent messages in Activity. Clear the session history at any time.
-- Collapse navigation and switch between profile panes on smaller displays.
-- Follow setup progress and choose where to go after creating a controller. Setup now distinguishes a full controller list from a successful assignment and prevents accidental duplicate creation.
-- Translate previously English device and mapping labels in six additional languages.
-- Build with .NET 11. The portable Windows app loads managed assemblies from the bundle and extracts only native libraries.
+GameFlow 1.4.0 puts controller settings, output and shared play on the dashboard. The new Activity view helps you see what changed when a device connects or stops responding.
+
+### Dashboard and setup
+
+- Open **Configure** or **Shared play** for a specific controller from its dashboard row. Turning off **Enabled** stops output and disconnects that controller’s remote session.
+- Check device connections and the last 30 events in **Activity**. The history stays in memory and you can clear it at any time.
+- Hide the navigation panel on small screens and switch between the mapping overview and editor in **Profiles**.
+- Follow setup progress and choose where to go after creating a controller. Setup prevents duplicate creation and tells you when all slots are full.
+- Device and mapping labels previously shown in English now have translations in six more languages.
+
+### OBS and controller fixes
+
+- **Copy OBS link** confirms the copy beside the button and shows a selectable URL. If port 8080 is busy, GameFlow tries local ports 8081–8088. Copy the new URL into your OBS Browser source if the port changes. To restore phone access, free port 8080 and restart GameFlow.
+- Hover highlights and clicks follow the visible edges of themed buttons and moving triggers, even after resizing or scrolling.
+
+### Downloads and compatibility
+
+The Windows x64, Linux x64 and macOS Intel and Apple silicon archives include .NET 11. On Windows, the portable executable loads managed assemblies directly from the bundle and extracts only native libraries. You can still put an optional `appsettings.json` beside `GameFlow.exe` to override defaults.
+
+Physical controllers, driver feedback, real phones, live OBS capture and shared play in a game across two computers still need hardware verification. Unsigned macOS builds cannot create native virtual gamepads.
+
+[Full changes since 1.3.1](https://github.com/Prooxie/GameFlow/compare/1.3.1...1.4.0)
 
 ## 1.3.1
 

@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**Release 1.3.1** · **1.4.0 development preview** on **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**GameFlow 1.4.0** · **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -47,9 +47,9 @@ They show Preview output and do not prove physical-device operation.
 
 ## Requirements
 
-The 1.3.1 archives include .NET 10 and SDL3 native libraries. Building the current source requires the .NET 11 SDK specified by `global.json`.
+The 1.4.0 archives include .NET 11 and SDL3 native libraries. Building from source requires the .NET 11 SDK specified by `global.json`.
 Extract the complete archive before you start the application.
-Keep `themes`, `Localization`, and `appsettings.json` beside the executable.
+On Windows, `GameFlow.exe` includes themes, translations and default settings. To override settings, place an optional `appsettings.json` beside it. On Linux and macOS, keep the extracted directory structure intact.
 
 | Platform | Input and mouse output | Virtual gamepad output |
 | --- | --- | --- |
@@ -127,9 +127,7 @@ The dashboard refresh setting remains an upper limit. Automatic mode follows the
 The display and compositor determine the actual presentation rate.
 OBS retains its separate snapshot and browser rendering path.
 
-## Dashboard in the 1.4.0 development build
-
-The desktop screenshots below show the development build. The current download is 1.3.1.
+## Dashboard and Activity
 
 - Each dashboard row shows the controller, input devices, profile and output status. Use **Configure** or **Shared play** to open that controller directly. Clearing **Enabled** stops its output and disconnects its remote session.
 - **Activity** shows input provider and controller status, plus the last 30 device changes and status messages. The history stays in memory. Choose **Clear** to remove it.
@@ -163,7 +161,7 @@ Open **Devices → Virtual controllers**, select an enabled controller and open 
 
 ### Play a local multiplayer game over the internet
 
-1. **Host** runs the game and GameFlow 1.3.1. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
+1. **Host** runs the game and GameFlow 1.4.0. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
 2. On each host slot choose a different reachable TCP port (default 47820) and click **Host**. Privately send the host address, port and generated code to the players for that seat.
 3. **Guests** run GameFlow, assign their gamepad to an enabled slot, enter those three values under **Shared play** and click **Join**. Check the guest count and test the dashboard before starting the game.
 4. Choose **Disconnect** when finished. Hosting again generates a fresh code.
@@ -288,7 +286,7 @@ Read [the release guide](docs/release.md) for local packages, checksums, Git tag
 - To hide physical controllers from games, turn on the HidHide option. GameFlow installs HidHide when it is missing.
 - Linux output needs access to uinput. Native macOS output needs Apple-approved signing and remains experimental.
 
-Read the [1.3.1 release notes](CHANGELOG.md#131) for changes and verification limits.
+Read the [1.4.0 release notes](CHANGELOG.md#140) for changes and verification limits.
 
 ## License and credits
 

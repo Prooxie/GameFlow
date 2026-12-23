@@ -44,7 +44,10 @@ public sealed class SdlVirtualPadTests
         };
         var description = new Description
         {
-            Version = 136, Type = 1, Axes = 6, Buttons = 15,
+            Version = 136,
+            Type = 1,
+            Axes = 6,
+            Buttons = 15,
             Rumble = Marshal.GetFunctionPointerForDelegate(callback),
         };
         try
