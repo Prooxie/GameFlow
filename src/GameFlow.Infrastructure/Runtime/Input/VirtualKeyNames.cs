@@ -10,7 +10,19 @@ namespace GameFlow.Infrastructure.Runtime.Input;
 /// </summary>
 public static class VirtualKeyNames
 {
-    public static string GetName(int vk) => vk switch
+    public static string GetName(int vk)
+    {
+        if (OperatingSystem.IsWindows() && vk is >= 0x30 and <= 0x5A or >= 0xBA and <= 0xE2)
+        {
+            foreach (var key in KeyboardPhysicalLayout.Current)
+            {
+                if (key.ScanCode != 0 && key.VirtualKey == vk) { return key.Label; }
+            }
+        }
+        return DefaultName(vk);
+    }
+
+    private static string DefaultName(int vk) => vk switch
     {
         KeyboardVirtualKeys.NumpadEnter => "Num Enter",
         >= 0x30 and <= 0x39 => ((char)vk).ToString(),          // 0-9

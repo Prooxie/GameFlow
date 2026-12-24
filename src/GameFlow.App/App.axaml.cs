@@ -78,7 +78,7 @@ public partial class App : Application
             try
             {
                 // Keep the splash responsive during first-run file copies and
-                // subsequent bundle checks. The theme registry must load after this.
+                // subsequent bundle checks, including the registry refresh.
                 var installed = await Task.Run(HostBuilderFactory.InstallBundledThemes);
                 if (installed > 0)
                 {

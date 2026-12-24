@@ -31,7 +31,7 @@ public sealed class NativeInputOverlayTests
     public void SharedLayoutContainsEveryKeyAndSeparateWheelDirectionsWithinItsBounds()
     {
         var layout = Program(ControllerVisualStyle.KeyboardMouse).InputSurface!;
-        Assert.Equal(104, layout.Elements.Count(item => item.Key > 0));
+        Assert.Equal(KeyboardPhysicalLayout.Current.Count, layout.Elements.Count(item => item.Key > 0));
         Assert.Contains(layout.Elements, item => item.Key == KeyboardVirtualKeys.NumpadEnter);
         Assert.Single(layout.Elements, item => item.Mouse == MouseInput.WheelUp);
         Assert.Single(layout.Elements, item => item.Mouse == MouseInput.WheelDown);

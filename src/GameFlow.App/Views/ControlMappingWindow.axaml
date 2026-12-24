@@ -41,7 +41,7 @@
       </StackPanel>
     </Border>
 
-    <views:MappingEditorView Grid.Row="1"
+    <views:MappingEditorView Grid.Row="1" Margin="20,16"
                              DataContext="{Binding Editor}" />
   </Grid>
 </Window>

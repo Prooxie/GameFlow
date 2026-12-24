@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -33,9 +34,52 @@ public sealed class PadLink : IDisposable
     public bool Connected => connected;
     public int GuestCount => guests.Count;
     public int Port { get; private init; }
+    public IReadOnlyList<string> HostAddresses { get; private init; } = [];
+
+    // The listener binds IPv4 on all interfaces. Prefer the LAN interface
+    // with a gateway, but keep VPN and secondary addresses available too.
+    internal static IReadOnlyList<string> LocalAddresses()
+    {
+        try
+        {
+            var candidates = new List<(IPAddress Address, bool Gateway)>();
+            foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (adapter.OperationalStatus != OperationalStatus.Up ||
+                    adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                try
+                {
+                    var properties = adapter.GetIPProperties();
+                    var gateway = properties.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork);
+                    foreach (var entry in properties.UnicastAddresses)
+                        candidates.Add((entry.Address, gateway));
+                }
+                catch (NetworkInformationException) { /* Adapter disconnected during enumeration. */ }
+            }
+            return OrderAddresses(candidates);
+        }
+        catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException or SocketException)
+        {
+            // Address discovery is optional. The listener can still accept guests.
+            return [];
+        }
+    }
+
+    internal static string[] OrderAddresses(IEnumerable<(IPAddress Address, bool Gateway)> candidates) =>
+        candidates.Where(c => c.Address.AddressFamily == AddressFamily.InterNetwork &&
+                !IPAddress.IsLoopback(c.Address) && !c.Address.Equals(IPAddress.Any))
+            .OrderBy(c => c.Address.GetAddressBytes() switch
+            {
+                [10, _, _, _] or [172, >= 16 and <= 31, _, _] or [192, 168, _, _] => 0,
+                [169, 254, _, _] => 2,
+                _ => 1,
+            })
+            .ThenByDescending(c => c.Gateway)
+            .Select(c => c.Address.ToString()).Distinct().ToArray();
 
     public static PadLink Host(int port, bool loopbackOnly = false)
     {
+        IReadOnlyList<string> addresses = loopbackOnly ? [IPAddress.Loopback.ToString()] : LocalAddresses();
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=GameFlow", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var ephemeral = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
@@ -49,6 +93,7 @@ public sealed class PadLink : IDisposable
         {
             server = listener,
             Port = ((IPEndPoint)listener.LocalEndpoint).Port,
+            HostAddresses = addresses,
             Invite = Convert.ToBase64String([.. cert.GetCertHash(HashAlgorithmName.SHA256), .. secret]),
         };
         _ = Task.Run(() => link.ListenAsync(listener, cert, secret));

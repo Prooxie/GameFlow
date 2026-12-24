@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using GameFlow.App.Services;
 using GameFlow.Infrastructure.Runtime.Input;
 
 namespace GameFlow.App.ViewModels;
@@ -121,6 +122,7 @@ public sealed class KeyboardMouseMapEditorViewModel : ViewModelBase, IDisposable
         if (catalog is not null) { catalog.Updated += OnDevicesChanged; }
         RefreshDevices();
         store.Changed += OnStoreChanged;
+        KeyboardMouseLegend.LayoutChanged += OnLegendChanged;
         Load();
     }
 
@@ -297,6 +299,12 @@ public sealed class KeyboardMouseMapEditorViewModel : ViewModelBase, IDisposable
     private void OnStoreChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(Load);
 
+    private void OnLegendChanged(object? sender, EventArgs e)
+    {
+        Load();
+        OnPropertyChanged(nameof(CapturePrompt));
+    }
+
     private void Load()
     {
         if (disposed) { return; }
@@ -327,6 +335,7 @@ public sealed class KeyboardMouseMapEditorViewModel : ViewModelBase, IDisposable
         captureTimer.Tick -= OnCaptureTick;
         if (catalog is not null) { catalog.Updated -= OnDevicesChanged; }
         store.Changed -= OnStoreChanged;
+        KeyboardMouseLegend.LayoutChanged -= OnLegendChanged;
     }
 }
 

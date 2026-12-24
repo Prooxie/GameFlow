@@ -59,6 +59,16 @@ public partial class ShellWindow : Window
 
     private readonly Border sidebar;
 
+    private void OnPreviewStyleChanged(object? sender, EventArgs e)
+    {
+        if (sender is not ThemeSurface surface) return;
+        var registry = GameFlow.Infrastructure.Theming.ThemeRegistry.Shared;
+        surface.ActiveTheme = surface.DataContext is GameFlow.Core.Enums.ControllerVisualStyle style
+            ? registry.GetThemeForStyle(registry.ResolveRenderableStyle(style))
+            : null;
+        surface.IsVisible = surface.ActiveTheme is not null;
+    }
+
     private void ProfilePanesResized(object? sender, Avalonia.Controls.SizeChangedEventArgs e)
     {
         if (sender is Grid panes) LayoutProfile(panes, e.NewSize.Width);
@@ -73,14 +83,24 @@ public partial class ShellWindow : Window
     private void LayoutProfile(Grid panes, double width)
     {
         var toggle = this.FindControl<Avalonia.Controls.Primitives.ToggleButton>("OverviewToggle")!;
+        var hasMappings = shellViewModel?.HasControlConfigurationCards == true;
         var compact = width < 1000;
-        toggle.IsVisible = compact;
-        var overview = compact && toggle.IsChecked == true;
-        panes.Children[0].IsVisible = !compact || overview;
-        panes.Children[1].IsVisible = !overview;
-        panes.ColumnSpacing = compact ? 0 : 14;
-        panes.ColumnDefinitions[0].Width = compact && !overview ? new GridLength(0) : new GridLength(0.85, GridUnitType.Star);
-        panes.ColumnDefinitions[1].Width = overview ? new GridLength(0) : new GridLength(1.6, GridUnitType.Star);
+        toggle.IsVisible = hasMappings && compact;
+        if (!hasMappings) toggle.IsChecked = false;
+        var overview = hasMappings && (!compact || toggle.IsChecked == true);
+        var editor = !compact || !overview;
+        panes.Children[0].IsVisible = overview;
+        panes.Children[1].IsVisible = editor;
+        panes.ColumnSpacing = overview && editor ? 14 : 0;
+        panes.ColumnDefinitions[0].Width = overview ? new GridLength(0.85, GridUnitType.Star) : new GridLength(0);
+        panes.ColumnDefinitions[1].Width = editor ? new GridLength(1.6, GridUnitType.Star) : new GridLength(0);
+    }
+
+    private void OnProfileMappingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ShellViewModel.HasControlConfigurationCards) &&
+            this.FindControl<Grid>("ProfilePanes") is { } panes)
+            LayoutProfile(panes, panes.Bounds.Width);
     }
 
     private void ToggleSidebar(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
@@ -135,6 +155,7 @@ public partial class ShellWindow : Window
         // present.
         if (shellViewModel is not null)
         {
+            shellViewModel.PropertyChanged -= OnProfileMappingsChanged;
             shellViewModel.ControlMappingRequested -= OnControlMappingRequested;
             shellViewModel.DeviceSettingsRequested -= OnDeviceSettingsRequested;
             shellViewModel.WalkthroughRequested -= OnWalkthroughRequested;
@@ -147,6 +168,7 @@ public partial class ShellWindow : Window
 
         if (shellViewModel is not null)
         {
+            shellViewModel.PropertyChanged += OnProfileMappingsChanged;
             shellViewModel.ControlMappingRequested += OnControlMappingRequested;
             shellViewModel.DeviceSettingsRequested += OnDeviceSettingsRequested;
             shellViewModel.WalkthroughRequested += OnWalkthroughRequested;
@@ -297,6 +319,23 @@ public partial class ShellWindow : Window
         }
     }
 
+    private async void CopyHostAddress(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: string address } button) return;
+        var copied = false;
+        if (Clipboard is { } clipboard)
+        {
+            try
+            {
+                await clipboard.SetTextAsync(address);
+                copied = true;
+            }
+            catch (Exception exception) { Log.Warning(exception, "Copying the host address failed."); }
+        }
+        if (!isClosing && GetTopLevel(button) == this)
+            new Flyout { Content = new TextBox { Text = copied ? $"✓ {address}" : address, IsReadOnly = true } }.ShowAt(button);
+    }
+
     private async void CopyOverlay(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: DashboardControllerPanelViewModel panel } button ||
@@ -443,6 +482,7 @@ public partial class ShellWindow : Window
         {
             // Same reason as OnDataContextChanged above: `?.` is not
             // valid for event unsubscription.
+            shellViewModel.PropertyChanged -= OnProfileMappingsChanged;
             shellViewModel.ControlMappingRequested -= OnControlMappingRequested;
             // Subscribed alongside the above in OnDataContextChanged, so
             // it has to be released here too — otherwise the shell view

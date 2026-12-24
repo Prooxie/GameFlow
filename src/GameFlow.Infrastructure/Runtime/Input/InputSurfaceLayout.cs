@@ -24,7 +24,7 @@ public sealed record InputSurfaceLayout(double Width, double Height, IReadOnlyLi
 
     public static InputSurfaceLayout Create(ControllerVisualStyle style,
         CompiledKeyboardMouseMap keyboard, CompiledKeyboardMouseMap mouse, string? motionHint = null,
-        Func<GamepadAction, string>? shortLabel = null)
+        Func<GamepadAction, string>? shortLabel = null, IReadOnlyList<PhysicalKeyboardKey>? keys = null)
     {
         if (!Supports(style)) { throw new ArgumentOutOfRangeException(nameof(style)); }
         var elements = new List<InputSurfaceElement>();
@@ -38,7 +38,7 @@ public sealed record InputSurfaceLayout(double Width, double Height, IReadOnlyLi
         {
             var top = (height - 234) / 2d;
             elements.Add(new("panel", 0, top, 800, 234, 10));
-            foreach (var key in KeyboardPhysicalLayout.Ansi104)
+            foreach (var key in keys ?? KeyboardPhysicalLayout.Current)
             {
                 var actions = keyboard.ActionsFor(key.VirtualKey);
                 var bound = actions.Length > 0

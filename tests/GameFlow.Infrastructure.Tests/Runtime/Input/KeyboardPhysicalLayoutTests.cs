@@ -1,10 +1,45 @@
 using GameFlow.Infrastructure.Runtime.Input;
+using GameFlow.Core.Enums;
 using Xunit;
 
 namespace GameFlow.Infrastructure.Tests.Runtime.Input;
 
 public sealed class KeyboardPhysicalLayoutTests
 {
+    [Fact]
+    public void Qwertz_legends_and_binding_targets_move_together()
+    {
+        var keys = WindowsKeyboardLayout.Build(scan => scan switch
+        {
+            0x15 => (0x5A, "Z", null),
+            0x2C => (0x59, "Y", null),
+            0x03 => (0x32, "ě", "2"),
+            0x56 => (0xE2, "<", ">"),
+            _ => null
+        });
+        Assert.Equal(105, keys.Count);
+        Assert.Equal(keys.Count, keys.Select(key => key.VirtualKey).Distinct().Count());
+        var surface = InputSurfaceLayout.Create(ControllerVisualStyle.Keyboard,
+            CompiledKeyboardMouseMap.Default, CompiledKeyboardMouseMap.Default, keys: keys);
+        var upper = Assert.Single(surface.Elements, key => key.Key == 0x5A);
+        Assert.Equal("Z", upper.Label);
+        Assert.Equal(51 + 5 * 34 + 15, upper.X);
+        Assert.Equal(76 + 13, upper.Y);
+        Assert.Contains(surface.Elements, key => key.Key == 0x59 && key.Label == "Y" && key.Y == 144 + 13);
+        Assert.Contains(surface.Elements, key => key.Key == 0x32 && key.Label == "ě");
+        var shift = Assert.Single(keys, key => key.VirtualKey == 0xA0);
+        var iso = Assert.Single(keys, key => key.VirtualKey == 0xE2);
+        Assert.True(iso.X > shift.X + shift.Width && iso.X + iso.Width < 76);
+    }
+
+    [Fact]
+    public void Unmapped_positions_retain_the_default_and_aliased_ISO_does_not_duplicate_backslash()
+    {
+        var keys = WindowsKeyboardLayout.Build(scan => scan == 0x56 ? (0xE2, "\\", "|") : null);
+        Assert.Equal(KeyboardPhysicalLayout.Ansi104, keys);
+        Assert.Equal(47, keys.Count(key => key.ScanCode != 0));
+    }
+
     [Fact]
     public void Ansi104_ContainsExactly104DistinctPhysicalKeys()
     {

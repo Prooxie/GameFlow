@@ -14,7 +14,7 @@ public static class KeyboardVirtualKeys
     public static bool IsSupported(int key) => key is > 0 and < 256 || key == NumpadEnter;
 }
 
-/// <summary>One key in the fixed ANSI 104-key preview.</summary>
+/// <summary>One key in the keyboard preview. Scan codes identify the printable positions.</summary>
 public sealed record PhysicalKeyboardKey(
     int VirtualKey,
     string Label,
@@ -22,7 +22,10 @@ public sealed record PhysicalKeyboardKey(
     double X,
     double Y,
     double Width,
-    double Height);
+    double Height)
+{
+    internal int ScanCode { get; init; }
+}
 
 /// <summary>
 /// Canonical geometry and legends for a full-size ANSI PC keyboard.
@@ -40,6 +43,9 @@ public static class KeyboardPhysicalLayout
 
     public static IReadOnlyList<PhysicalKeyboardKey> Ansi104 { get; } = BuildAnsi104();
 
+    public static IReadOnlyList<PhysicalKeyboardKey> Current =>
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393) ? WindowsKeyboardLayout.Current : Ansi104;
+
     private static PhysicalKeyboardKey[] BuildAnsi104()
     {
         var keys = new List<PhysicalKeyboardKey>(Ansi104KeyCount);
@@ -51,8 +57,9 @@ public static class KeyboardPhysicalLayout
             double y,
             double width = KeyWidth,
             double height = KeyHeight,
-            string? hint = null) =>
-            keys.Add(new PhysicalKeyboardKey(virtualKey, label, hint, x, y, width, height));
+            string? hint = null,
+            int scanCode = 0) =>
+            keys.Add(new PhysicalKeyboardKey(virtualKey, label, hint, x, y, width, height) { ScanCode = scanCode });
 
         // Function row. The spaces after Escape, F4 and F8 mirror the
         // groupings on a conventional full-size keyboard.
@@ -75,7 +82,7 @@ public static class KeyboardPhysicalLayout
         for (var index = 0; index < numberRow.Length; index++)
         {
             var key = numberRow[index];
-            Add(key.Vk, key.Label, index * 34, 42, hint: key.Hint);
+            Add(key.Vk, key.Label, index * 34, 42, hint: key.Hint, scanCode: index == 0 ? 0x29 : 0x01 + index);
         }
         Add(0x08, "Backspace", 442, 42, width: 64);
 
@@ -91,10 +98,10 @@ public static class KeyboardPhysicalLayout
         for (var index = 0; index < qwertyRow.Length - 1; index++)
         {
             var key = qwertyRow[index];
-            Add(key.Vk, key.Label, 51 + (index * 34), 76, hint: key.Hint);
+            Add(key.Vk, key.Label, 51 + (index * 34), 76, hint: key.Hint, scanCode: 0x10 + index);
         }
         var backslash = qwertyRow[^1];
-        Add(backslash.Vk, backslash.Label, 459, 76, width: 47, hint: backslash.Hint);
+        Add(backslash.Vk, backslash.Label, 459, 76, width: 47, hint: backslash.Hint, scanCode: 0x2B);
 
         Add(0x14, "Caps", 0, 110, width: 56, hint: "Lock");
         (int Vk, string Label, string? Hint)[] homeRow =
@@ -107,7 +114,7 @@ public static class KeyboardPhysicalLayout
         for (var index = 0; index < homeRow.Length; index++)
         {
             var key = homeRow[index];
-            Add(key.Vk, key.Label, 60 + (index * 34), 110, hint: key.Hint);
+            Add(key.Vk, key.Label, 60 + (index * 34), 110, hint: key.Hint, scanCode: 0x1E + index);
         }
         Add(0x0D, "Enter", 434, 110, width: 72);
 
@@ -122,7 +129,7 @@ public static class KeyboardPhysicalLayout
         for (var index = 0; index < lowerRow.Length; index++)
         {
             var key = lowerRow[index];
-            Add(key.Vk, key.Label, 76 + (index * 34), 144, hint: key.Hint);
+            Add(key.Vk, key.Label, 76 + (index * 34), 144, hint: key.Hint, scanCode: 0x2C + index);
         }
         Add(0xA1, "R Shift", 416, 144, width: 90);
 

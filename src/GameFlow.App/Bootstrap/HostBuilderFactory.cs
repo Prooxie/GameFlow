@@ -5,6 +5,7 @@ using GameFlow.App.Views;
 using GameFlow.HidMaestro;
 using GameFlow.Infrastructure;
 using GameFlow.Infrastructure.Configuration;
+using GameFlow.Infrastructure.Theming;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -50,9 +51,17 @@ public static class HostBuilderFactory
             ? new EmbeddedFileProvider(typeof(HostBuilderFactory).Assembly, "GameFlow")
             : null;
 
-    internal static int InstallBundledThemes() => EmbeddedContent is null
-        ? GameFlow.Infrastructure.Theming.ThemeBootstrap.EnsureBundledThemesInstalled()
-        : GameFlow.Infrastructure.Theming.ThemeBootstrap.InstallEmbedded(typeof(HostBuilderFactory).Assembly);
+    internal static int InstallBundledThemes()
+    {
+        var installed = EmbeddedContent is null
+            ? ThemeBootstrap.EnsureBundledThemesInstalled()
+            : ThemeBootstrap.InstallEmbedded(typeof(HostBuilderFactory).Assembly);
+
+        // The hosted OBS service can resolve this registry before first-run
+        // installation. Update that same instance before the shell reads it.
+        if (installed > 0) { ThemeRegistry.Shared.Refresh(); }
+        return installed;
+    }
 
     /// <summary>
     /// Builds and returns a configured but un-started host.

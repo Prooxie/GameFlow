@@ -305,7 +305,8 @@ public sealed class WindowsRawInputReader : IKeyboardStateSource, IMouseStateSou
     /// </summary>
     private sealed class DeviceState
     {
-        private readonly AltGrGhostFilter filter = new();
+        private readonly AltGrGhostFilter filter = new(
+            static () => GetMessageTime() * TimeSpan.TicksPerMillisecond);
 
         public void Apply(int virtualKey, bool keyUp) => filter.Apply(virtualKey, keyUp);
 
@@ -379,6 +380,9 @@ public sealed class WindowsRawInputReader : IKeyboardStateSource, IMouseStateSou
     private delegate IntPtr WndProcDelegate(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     // ─── P/Invokes ───
+    [DllImport("user32.dll")]
+    private static extern int GetMessageTime();
+
     // SetWindowLongPtrW exists on both x86 (aliased to SetWindowLongW) and x64.
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);

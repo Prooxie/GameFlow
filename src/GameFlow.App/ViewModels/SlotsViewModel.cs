@@ -435,12 +435,23 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     public string Invite { get => invite; set => SetProperty(ref invite, value); }
     public string LinkStatus { get => linkStatus; private set => SetProperty(ref linkStatus, value); }
     public bool Linked { get => linked; private set => SetProperty(ref linked, value); }
+    private IReadOnlyList<string> hostAddresses = [];
+    public IReadOnlyList<string> HostAddresses
+    {
+        get => hostAddresses;
+        private set
+        {
+            if (SetProperty(ref hostAddresses, value)) OnPropertyChanged(nameof(HasHostAddresses));
+        }
+    }
+    public bool HasHostAddresses => HostAddresses.Count > 0;
 
     private void ShowLink()
     {
         PadLink? link = null;
         if (SelectedSlot is { } row) registry.Links.TryGetValue(row.Id, out link);
         Linked = link != null;
+        HostAddresses = link?.HostAddresses ?? [];
         Invite = link?.Invite ?? "";
         Port = (link?.Port ?? 47820).ToString();
         Address = "";

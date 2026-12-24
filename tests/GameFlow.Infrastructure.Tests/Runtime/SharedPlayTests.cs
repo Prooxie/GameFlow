@@ -9,6 +9,34 @@ namespace GameFlow.Infrastructure.Tests.Runtime;
 
 public sealed class SharedPlayTests
 {
+    [Fact]
+    public void HostAddressesPreferTheLanAndRetainDistinctVpnAddresses()
+    {
+        var addresses = PadLink.OrderAddresses([
+            (IPAddress.Loopback, true),
+            (IPAddress.IPv6Loopback, true),
+            (IPAddress.Any, false),
+            (IPAddress.Parse("192.0.2.1"), true),
+            (IPAddress.Parse("169.254.1.1"), false),
+            (IPAddress.Parse("10.8.0.2"), false),
+            (IPAddress.Parse("192.168.1.3"), true),
+            (IPAddress.Parse("192.168.1.3"), false)]);
+        Assert.Equal(["192.168.1.3", "10.8.0.2", "192.0.2.1", "169.254.1.1"], addresses);
+    }
+
+    [Fact]
+    public void HostAddressesMatchLocalIPv4Interfaces()
+    {
+        var addresses = PadLink.LocalAddresses();
+        Assert.Equal(addresses.Count, addresses.Distinct().Count());
+        Assert.All(addresses, text =>
+        {
+            var address = IPAddress.Parse(text);
+            Assert.Equal(AddressFamily.InterNetwork, address.AddressFamily);
+            Assert.False(IPAddress.IsLoopback(address));
+        });
+    }
+
     private static ControllerSnapshot Press(float x)
     {
         ButtonMask buttons = default;
@@ -48,6 +76,7 @@ public sealed class SharedPlayTests
     public async Task PrivateSessionRejectsWrongCodeAndReleasesStaleInput()
     {
         using var host = PadLink.Host(0, loopbackOnly: true);
+        Assert.Equal(["127.0.0.1"], host.HostAddresses);
         var bad = Convert.FromBase64String(host.Invite);
         bad[^1] ^= 1;
         using var impostor = PadLink.Join("127.0.0.1", host.Port, Convert.ToBase64String(new byte[56]));

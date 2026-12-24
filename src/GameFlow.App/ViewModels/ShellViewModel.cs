@@ -20,6 +20,8 @@ using Microsoft.Extensions.Options;
 
 namespace GameFlow.App.ViewModels;
 
+public sealed record ActivityEntry(string Time, string Message);
+
 /// <summary>Updates controller visuals on display frames and refreshes device details at a slower rate.</summary>
 public sealed class ShellViewModel : ViewModelBase, IDisposable
 {
@@ -480,6 +482,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
     public bool HasControllerPanels => ControllerPanels.Count > 0;
     public bool HasNoControllerPanels => ControllerPanels.Count == 0;
+    public ControllerVisualStyle? DashboardPreviewStyle => HasNoControllerPanels
+        ? slotDerivedVirtualStyle ?? ControllerVisualStyle.PlayStation5
+        : null;
 
     // ─── Compact menu column ─────────────────────────────────────────
 
@@ -905,6 +910,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
 
         OnPropertyChanged(nameof(HasControllerPanels));
         OnPropertyChanged(nameof(HasNoControllerPanels));
+        OnPropertyChanged(nameof(DashboardPreviewStyle));
     }
 
     /// <summary>
@@ -1032,11 +1038,11 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         get; private set => SetProperty(ref field, value);
     } = "GameFlow";
 
-    public ObservableCollection<string> RecentActivity { get; } = [];
+    public ObservableCollection<ActivityEntry> RecentActivity { get; } = [];
 
     private void RecordActivity(string message)
     {
-        RecentActivity.Insert(0, $"{DateTime.Now:t}   {message}");
+        RecentActivity.Insert(0, new ActivityEntry(DateTime.Now.ToString("t"), message));
         if (RecentActivity.Count > 30) RecentActivity.RemoveAt(30);
     }
 

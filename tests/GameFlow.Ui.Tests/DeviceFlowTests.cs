@@ -51,6 +51,7 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         panel.Invite = Convert.ToBase64String(new byte[56]);
         panel.JoinCommand.Execute(null);
         Assert.True(panel.Linked);
+        Assert.False(panel.HasHostAddresses);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         while (panel.Linked) await Task.Delay(50, deadline.Token);
         Assert.Equal("127.0.0.1", panel.Address);
@@ -61,6 +62,144 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         panel.SlotEnabled = false;
         Assert.False(panel.Linked);
         Assert.Empty(registry.Links);
+    });
+
+    [Fact]
+    public Task CopyHostAddressUsesTheChosenInterfaceWithoutTheInvitation() => Run(async services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        var model = services.GetRequiredService<ShellViewModel>();
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = model;
+        window.Show();
+        try
+        {
+            model.OpenSharedPlayCommand.Execute(slot.Id);
+            Dispatcher.UIThread.RunJobs();
+            model.SlotsPanel.Invite = "private";
+            var list = window.FindControl<ItemsControl>("SharedHostAddresses")!;
+            list.ItemsSource = new[] { "192.168.1.3", "10.8.0.2" };
+            list.IsVisible = true;
+            Dispatcher.UIThread.RunJobs();
+            var fields = list.GetVisualDescendants().OfType<TextBox>().ToList();
+            Assert.All(fields, field => Assert.True(field.IsReadOnly));
+            Assert.Equal(["192.168.1.3", "10.8.0.2"], fields.Select(field => field.Text));
+            var copy = list.GetVisualDescendants().OfType<Button>().Single(b => b.DataContext as string == "10.8.0.2");
+            copy.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("10.8.0.2", await window.Clipboard!.TryGetTextAsync());
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task HostingShowsAddressPortAndInvitationOnlyForTheHostedSlot() => Run(services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var first = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        var second = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360)!;
+        var model = services.GetRequiredService<ShellViewModel>();
+        var panel = model.SlotsPanel;
+        using var host = PadLink.Host(0, loopbackOnly: true);
+        Assert.True(registry.Links.TryAdd(first.Id, host));
+        panel.SelectedSlot = panel.Slots.Single(row => row.Id == second.Id);
+        Assert.False(panel.HasHostAddresses);
+        panel.SelectedSlot = panel.Slots.Single(row => row.Id == first.Id);
+        Assert.True(panel.HasHostAddresses);
+        Assert.Equal(["127.0.0.1"], panel.HostAddresses);
+        Assert.Equal(host.Port.ToString(), panel.Port);
+        Assert.Equal(host.Invite, panel.Invite);
+        panel.StopLinkCommand.Execute(null);
+        Assert.False(panel.HasHostAddresses);
+        Assert.Empty(panel.Invite);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task EmptyDashboardAndActivityKeepCompactAlignedRows() => Run(async services =>
+    {
+        HostBuilderFactory.InstallBundledThemes();
+        var folder = Environment.GetEnvironmentVariable("GAMEFLOW_LAYOUT_SCREENSHOTS");
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var model = services.GetRequiredService<ShellViewModel>();
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = model;
+        window.Width = 940;
+        window.Height = 650;
+        window.Show();
+        async Task Layout(string name, TopLevel? root = null)
+        {
+            await Task.Delay(100);
+            Dispatcher.UIThread.RunJobs();
+            if (folder == null) return;
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            using var frame = (root ?? window).CaptureRenderedFrame()!;
+            frame.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+        }
+
+        try
+        {
+            await Layout("empty");
+            var empty = window.FindControl<Border>("EmptyDashboard")!;
+            Assert.True(empty.IsVisible);
+            Assert.InRange(empty.Bounds.Height, 180, 300);
+            Assert.NotNull(window.FindControl<ThemeSurface>("DashboardPreview")!.ActiveTheme);
+            var slot = registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.DualSense)!;
+            registry.Rename(slot.Id, "PlayStation 5");
+            await Layout("ps-empty");
+            Assert.InRange(empty.Bounds.Height, 180, 300);
+
+            model.ClearActivity();
+            model.ReportStatus("DualSense · Connected");
+            model.ReportStatus("The controller is waiting for input. Open Devices and assign a keyboard or a gamepad to this controller.");
+            model.ReportStatus("Profile saved");
+            var button = window.FindControl<Button>("ActivityButton")!;
+            var flyout = Assert.IsType<Flyout>(button.Flyout);
+            flyout.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            var content = Assert.IsType<StackPanel>(flyout.Content);
+            await Layout("activity", TopLevel.GetTopLevel(content));
+            var text = content.GetVisualDescendants().OfType<TextBlock>().ToList();
+            var messages = model.RecentActivity.Select(entry => text.Single(t => t.Text == entry.Message)).ToList();
+            Assert.Equal(3, messages.Count);
+            var x = messages[0].TranslatePoint(default, content)!.Value.X;
+            Assert.All(messages, message => Assert.Equal(x, message.TranslatePoint(default, content)!.Value.X));
+            Assert.True(messages[1].Bounds.Height > messages[0].Bounds.Height);
+            model.ClearActivity();
+            await Layout("activity-clear", TopLevel.GetTopLevel(content));
+            Assert.True(text.Single(t => t.Text == UiTextResources.Get("UiNoActivity")).IsVisible);
+            flyout.Hide();
+
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavProfiles;
+            await Layout("profiles-empty");
+            var panes = window.FindControl<Grid>("ProfilePanes")!;
+            Assert.False(panes.Children[0].IsVisible);
+            Assert.Equal(panes.Bounds.Width, panes.Children[1].Bounds.Width, 0);
+            if (folder == null) return;
+            await model.InitializeAsync();
+            window.Width = 1440;
+            window.Height = 900;
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavProfiles;
+            await Layout("profiles");
+            model.MappingEditor.AddRuleCommand.Execute(null);
+            await Layout("profiles-edit");
+            model.OpenVirtualControllerCommand.Execute(slot.Id);
+            await model.RefreshRuntimeAsync();
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(350);
+            await Layout("ps-settings");
+            Assert.NotNull(model.SlotConfigurationController.ActiveTheme);
+            model.OuterNavSelectedIndex = ShellViewModel.OuterNavDashboard;
+            await Layout("ps-wide");
+            services.GetRequiredService<ILocalizationService>().SetCulture("cs");
+            window.Width = 900;
+            window.Height = 600;
+            await Layout("ps-cs");
+            model.OpenVirtualControllerCommand.Execute(slot.Id);
+            await Layout("ps-settings-cs");
+        }
+        finally { window.Close(); }
     });
 
     [Fact]
@@ -98,7 +237,8 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
             Assert.True(window.FindControl<Grid>("ProfilePanes")!.Children[1].IsVisible);
             for (var i = 0; i < 35; i++) model.ReportStatus($"event {i}");
             Assert.Equal(30, model.RecentActivity.Count);
-            Assert.EndsWith("event 34", model.RecentActivity[0]);
+            Assert.Equal("event 34", model.RecentActivity[0].Message);
+            Assert.False(string.IsNullOrEmpty(model.RecentActivity[0].Time));
             var button = window.FindControl<Button>("ActivityButton")!;
             var flyout = Assert.IsType<Flyout>(button.Flyout);
             flyout.ShowAt(button);
@@ -485,7 +625,16 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var picker = view.FindControl<ComboBox>("RuleKindPicker")!;
+        var model = (MappingEditorViewModel)view.DataContext!;
+        var add = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == model.AddRuleCommand);
         Assert.True(picker.Bounds.Width >= 200, $"Rule picker width: {picker.Bounds.Width}");
+        Assert.True(picker.TranslatePoint(new Point(picker.Bounds.Width, 0), view)!.Value.X <
+                    add.TranslatePoint(default, view)!.Value.X);
+        model.AddRuleCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(picker.Bounds.Width >= 200);
+        Assert.True(picker.TranslatePoint(new Point(0, picker.Bounds.Height), view)!.Value.Y <
+                    add.TranslatePoint(default, view)!.Value.Y);
         window.Close();
         return Task.CompletedTask;
     });
@@ -616,9 +765,17 @@ public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture
         }
         var config = services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
         Assert.Equal("GameFlow-UpdateChecker", config["Runtime:Updates:UserAgent"]);
+        // Reproduce desktop startup, where OBS has already requested the
+        // shared registry before any themes exist in the new data directory.
+        var registry = services.GetRequiredService<ThemeRegistry>();
+        Assert.Same(ThemeRegistry.Shared, registry);
+        registry.Refresh();
+        Assert.Empty(registry.Themes);
         Assert.True(HostBuilderFactory.InstallBundledThemes() > 0);
         var theme = Path.Combine(AppPaths.ThemesDirectory, "dualsense-default", "Cosmic Red", "theme.json");
         Assert.True(File.Exists(theme));
+        Assert.Contains(registry.Themes, item => item.DirectoryPath == Path.GetDirectoryName(theme));
+        Assert.Contains(registry.Themes, item => item.Id == "xbox-360-default");
         File.AppendAllText(theme, " ");
         var edited = File.ReadAllText(theme);
         Assert.Equal(0, HostBuilderFactory.InstallBundledThemes());
