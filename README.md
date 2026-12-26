@@ -6,7 +6,7 @@
 
 **Any input in. Your controller mapping out.**
 
-**GameFlow 1.4.1** · **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
+**GameFlow 1.4.2** · **.NET 11** · **Avalonia UI** · **SDL3** · **HIDMaestro**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-informational)](#requirements)
@@ -47,7 +47,7 @@ They show Preview output and do not prove physical-device operation.
 
 ## Requirements
 
-The 1.4.1 archives include .NET 11 and SDL3 native libraries. Building from source requires the .NET 11 SDK specified by `global.json`.
+The 1.4.2 archives include .NET 11 and SDL3 native libraries. Building from source requires the .NET 11 SDK specified by `global.json`.
 Extract the complete archive before you start the application.
 On Windows, `GameFlow.exe` includes themes, translations and default settings. To override settings, place an optional `appsettings.json` beside it. On Linux and macOS, keep the extracted directory structure intact.
 
@@ -161,7 +161,7 @@ Open **Devices → Virtual controllers**, select an enabled controller and open 
 
 ### Play a local multiplayer game over the internet
 
-1. **Host** runs the game and GameFlow 1.4.1. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
+1. **Host** runs the game and GameFlow 1.4.2. Create one virtual controller per player for separate seats. For a guest-only seat leave local inputs empty. For a team controlling one character, use the same seat.
 2. On each host slot choose a different reachable TCP port (default 47820) and click **Host**. GameFlow shows the computer’s IPv4 addresses beside the port and invitation. Use **Copy** beside the address on the same LAN or VPN as your guests. Privately share that address, the port and the generated code with the players for that seat.
 3. **Guests** run GameFlow, assign their gamepad to an enabled slot, enter those three values under **Shared play** and click **Join**. Check the guest count and test the dashboard before starting the game.
 4. Choose **Disconnect** when finished. Hosting again generates a fresh code.
@@ -286,7 +286,7 @@ Read [the release guide](docs/release.md) for local packages, checksums, Git tag
 - To hide physical controllers from games, turn on the HidHide option. GameFlow installs HidHide when it is missing.
 - Linux output needs access to uinput. Native macOS output needs Apple-approved signing and remains experimental.
 
-Read the [1.4.1 release notes](CHANGELOG.md#141) for changes and verification limits.
+Read the [1.4.2 release notes](CHANGELOG.md#142) for changes and verification limits.
 
 ## License and credits
 

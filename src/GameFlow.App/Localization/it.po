@@ -3065,3 +3065,15 @@ msgstr "Attività"
 
 msgid "UiNoActivity"
 msgstr "Nessun messaggio recente"
+
+msgid "UiUnsavedSlots"
+msgstr "Impossibile salvare le modifiche agli slot. Riprova prima di chiudere GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Input interrotto. Comandi rilasciati."
+
+msgid "UiReleaseFailed"
+msgstr "Impossibile confermare il rilascio dei comandi."
+
+msgid "UiWriteFailed"
+msgstr "Impossibile inviare l’ultimo stato del controller."

@@ -277,9 +277,12 @@ public sealed class HidMaestroOutputSink : IOutputSink,
     private static string Fingerprint(DeviceOutputTemplate t) =>
         $"{t.OutputKind}|{t.OutputProfileId}|{t.ThumbstickCount}|{t.TriggerCount}|{t.ButtonCount}|{t.PovCount}|{t.ProductString}|{t.GenericVendorId:X4}|{t.GenericProductId:X4}";
 
+    public OutputWriteStatus LastWriteStatus { get; private set; } = OutputWriteStatus.Unavailable;
+
     public ValueTask WriteAsync(ControllerSnapshot snapshot, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        LastWriteStatus = OutputWriteStatus.Unavailable;
 
         IHidMaestroPad? pad;
         lock (gate)
@@ -305,9 +308,11 @@ public sealed class HidMaestroOutputSink : IOutputSink,
         try
         {
             pad.Submit(snapshot);
+            LastWriteStatus = OutputWriteStatus.Accepted;
         }
         catch (Exception exception)
         {
+            LastWriteStatus = OutputWriteStatus.Failed;
             OnSubmitFailed(pad, exception);
             return ValueTask.CompletedTask;
         }
@@ -359,6 +364,7 @@ public sealed class HidMaestroOutputSink : IOutputSink,
             {
                 activePad = null;
                 reservedSignature = null;
+                ClaimLocked(null);
                 activeState = "unavailable";
                 unavailableReason = "submit failed repeatedly — see log";
                 DelayRetry(SubmitGiveUpRetryInterval);

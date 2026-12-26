@@ -26,6 +26,10 @@ public enum MouseButtonFlags
 
 public sealed record ControllerSnapshot
 {
+    /// <summary>A previously reporting input stopped publishing. Bypass mappings until it recovers.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsStale { get; init; }
+
     public string DeviceName { get; init; } = string.Empty;
 
     /// <summary>

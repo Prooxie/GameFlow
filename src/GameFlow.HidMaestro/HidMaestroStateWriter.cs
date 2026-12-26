@@ -80,10 +80,12 @@ internal sealed class HidMaestroStateWriter
     public void Fill(ref HMGamepadState state, ControllerSnapshot snapshot)
     {
         var axes = state.Axes ??= new Dictionary<HMAxis, float>(6);
+        // GameFlow uses +Y for up. HIDMaestro takes 0 at the top and 1 at the bottom,
+        // and handles any device-specific inversion (including XInput) itself.
         Write(axes, leftX, HidMaestroSubmission.ToAxis(snapshot.LeftStick.X));
-        Write(axes, leftY, HidMaestroSubmission.ToAxis(snapshot.LeftStick.Y));
+        Write(axes, leftY, HidMaestroSubmission.ToAxis(-snapshot.LeftStick.Y));
         Write(axes, rightX, HidMaestroSubmission.ToAxis(snapshot.RightStick.X));
-        Write(axes, rightY, HidMaestroSubmission.ToAxis(snapshot.RightStick.Y));
+        Write(axes, rightY, HidMaestroSubmission.ToAxis(-snapshot.RightStick.Y));
         Write(axes, leftTrigger, HidMaestroSubmission.ToTrigger(snapshot.LeftTrigger));
         Write(axes, rightTrigger, HidMaestroSubmission.ToTrigger(snapshot.RightTrigger));
 

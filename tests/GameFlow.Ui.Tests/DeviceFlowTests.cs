@@ -36,6 +36,38 @@ namespace GameFlow.Ui.Tests;
 public sealed class DeviceFlowTests(UiFixture fixture) : IClassFixture<UiFixture>
 {
     [Fact]
+    public Task FailedSlotSaveCanBeRetriedFromTheHeader() => Run(services =>
+    {
+        var registry = services.GetRequiredService<SlotRegistry>();
+        var window = services.GetRequiredService<ShellWindow>();
+        window.DataContext = services.GetRequiredService<ShellViewModel>();
+        window.Show();
+        try
+        {
+            var retry = window.FindControl<Button>("RetrySlotSave")!;
+            Assert.False(retry.IsEffectivelyVisible);
+            var path = AppPaths.SlotsFile;
+            Directory.CreateDirectory(path);
+            try
+            {
+                registry.CreateSlot(GameFlow.Infrastructure.Runtime.Templates.VirtualControllerKind.Xbox360);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(retry.IsEffectivelyVisible);
+            }
+            finally { Directory.Delete(path); }
+            window.UpdateLayout();
+            var position = retry.TranslatePoint(new Point(retry.Bounds.Width / 2, retry.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(position, MouseButton.Left);
+            window.MouseUp(position, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(File.Exists(path));
+            Assert.False(retry.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task FailedJoinCanRetryWithoutReenteringTheAddress() => Run(async services =>
     {
         using var host = PadLink.Host(0, loopbackOnly: true);

@@ -31,15 +31,21 @@ public sealed class HidMaestroStateWriterTests
     }
 
     [WindowsFact]
-    public void Fill_LeftStickFullLeftAndUp_WritesZeroOnBothAxes()
+    public void Fill_MapsUpToZeroAndDownToOneOnBothSticks()
     {
         var profile = Profile();
-        var snapshot = ControllerSnapshot.Empty("pad") with { LeftStick = new StickVector(-1f, -1f) };
+        var snapshot = ControllerSnapshot.Empty("pad") with
+        {
+            LeftStick = new StickVector(-1f, 1f),
+            RightStick = new StickVector(1f, -1f),
+        };
 
         var state = Fill(snapshot, profile);
 
         Assert.Equal(0f, state.Axes![profile.Sticks[0].XAxis]);
-        Assert.Equal(0f, state.Axes![profile.Sticks[0].YAxis]);
+        Assert.Equal(0f, state.Axes[profile.Sticks[0].YAxis]);
+        Assert.Equal(1f, state.Axes[profile.Sticks[1].XAxis]);
+        Assert.Equal(1f, state.Axes[profile.Sticks[1].YAxis]);
     }
 
     [WindowsFact]

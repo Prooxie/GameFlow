@@ -10,6 +10,9 @@ public sealed class ControllerMappingPipeline(ProfileDocument profile) : IDispos
 {
     private readonly ProfileDocument profile = profile;
 
+    /// <summary>Configuration for rebuilding this pipeline after an interruption in input.</summary>
+    public ProfileDocument Profile => profile;
+
     /// <summary>
     /// Owned per pipeline (i.e. per slot / per active profile), matching
     /// every other piece of per-rule execution state below (schedulers,
@@ -462,6 +465,13 @@ public sealed class ControllerMappingPipeline(ProfileDocument profile) : IDispos
 
     public ControllerFrameResult Process(ControllerSnapshot physical, DateTimeOffset now)
     {
+        // A neutral input can itself trigger rules (for example an inverted trigger).
+        // No mapping, script or mouse motion should run on an expired sample.
+        if (physical.IsStale)
+        {
+            return new ControllerFrameResult(physical, ControllerSnapshot.Empty("Input stalled") with { Timestamp = now }, []);
+        }
+
         // Allocated on first use, not up front. Notes are a diagnostic strip
         // in the shell that only ever shows the LATEST frame, refreshed at
         // the UI rate; the overwhelming majority of ticks produce none at

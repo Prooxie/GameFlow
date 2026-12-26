@@ -3065,3 +3065,15 @@ msgstr "Activité"
 
 msgid "UiNoActivity"
 msgstr "Aucun message récent"
+
+msgid "UiUnsavedSlots"
+msgstr "Impossible d’enregistrer les modifications des emplacements. Réessayez avant de fermer GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Entrée interrompue. Commandes relâchées."
+
+msgid "UiReleaseFailed"
+msgstr "Impossible de confirmer le relâchement des commandes."
+
+msgid "UiWriteFailed"
+msgstr "Impossible d’envoyer le dernier état de la manette."

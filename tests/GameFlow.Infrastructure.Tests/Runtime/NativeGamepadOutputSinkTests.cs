@@ -1,4 +1,5 @@
 using GameFlow.Core.Models;
+using GameFlow.Infrastructure.Runtime;
 using GameFlow.Infrastructure.Runtime.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -37,6 +38,8 @@ public sealed class NativeGamepadOutputSinkTests
         await sink.WriteAsync(ControllerSnapshot.Empty(), TestContext.Current.CancellationToken);
 
         Assert.StartsWith("native-unavailable:", sink.DisplayName);
+        Assert.False(await OutputSafety.TryNeutralizeAsync(sink, NullLogger.Instance, TestContext.Current.CancellationToken));
+        Assert.Equal(OutputWriteStatus.Unavailable, sink.LastWriteStatus);
         Assert.Null(sink.OwnedHardwareSignature);
         factory.Verify(value => value.Create(), Times.Once);
     }
@@ -69,8 +72,8 @@ public sealed class NativeGamepadOutputSinkTests
         factory.Setup(value => value.Create()).Returns(device.Object);
         await using var sink = new NativeGamepadOutputSink(factory.Object, NullLogger<NativeGamepadOutputSink>.Instance);
 
-        await sink.WriteAsync(ControllerSnapshot.Empty(), TestContext.Current.CancellationToken);
-
+        Assert.False(await OutputSafety.TryNeutralizeAsync(sink, NullLogger.Instance, TestContext.Current.CancellationToken));
+        Assert.Equal(OutputWriteStatus.Failed, sink.LastWriteStatus);
         Assert.StartsWith("native-unavailable:", sink.DisplayName);
 
         Assert.Null(sink.OwnedHardwareSignature);

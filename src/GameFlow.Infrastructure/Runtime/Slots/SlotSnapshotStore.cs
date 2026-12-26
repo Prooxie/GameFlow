@@ -20,6 +20,10 @@ public readonly record struct SlotSnapshotPair(ControllerSnapshot Physical, Cont
 /// </summary>
 public sealed class SlotSnapshotStore
 {
+    public const string InputReleased = "Input unavailable — controls released.";
+    public const string ReleaseFailed = "Output failed — control release unconfirmed.";
+    public const string WriteFailed = "Output failed — controller state unconfirmed.";
+
     private readonly Lock gate = new();
     private readonly Dictionary<string, SlotSnapshotPair> snapshots = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> outputStatusById = new(StringComparer.Ordinal);

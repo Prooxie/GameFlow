@@ -3065,3 +3065,15 @@ msgstr "Aktywność"
 
 msgid "UiNoActivity"
 msgstr "Brak nowych wiadomości"
+
+msgid "UiUnsavedSlots"
+msgstr "Nie udało się zapisać zmian w slotach. Spróbuj ponownie przed zamknięciem GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Przerwano odbiór danych. Elementy sterujące zostały zwolnione."
+
+msgid "UiReleaseFailed"
+msgstr "Nie udało się potwierdzić zwolnienia elementów sterujących."
+
+msgid "UiWriteFailed"
+msgstr "Nie udało się wysłać ostatniego stanu kontrolera."

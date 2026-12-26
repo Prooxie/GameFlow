@@ -3065,3 +3065,15 @@ msgstr "Aktivität"
 
 msgid "UiNoActivity"
 msgstr "Keine neuen Meldungen"
+
+msgid "UiUnsavedSlots"
+msgstr "Änderungen an den Slots konnten nicht gespeichert werden. Vor dem Schließen von GameFlow erneut versuchen."
+
+msgid "UiInputReleased"
+msgstr "Eingabe unterbrochen. Steuerung in Neutralstellung."
+
+msgid "UiReleaseFailed"
+msgstr "Die Freigabe der Bedienelemente konnte nicht bestätigt werden."
+
+msgid "UiWriteFailed"
+msgstr "Der aktuelle Controllerstatus konnte nicht gesendet werden."

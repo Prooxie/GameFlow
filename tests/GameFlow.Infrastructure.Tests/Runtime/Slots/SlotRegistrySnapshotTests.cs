@@ -33,6 +33,27 @@ public sealed class SlotRegistrySnapshotTests : IDisposable
     }
 
     [Fact]
+    public void FailedSaveRetainsEditsForRetryAndClearsWarningOnSuccess()
+    {
+        var registry = CreateRegistry();
+        Directory.CreateDirectory(slotsFile);
+        try
+        {
+            var slot = registry.CreateSlot(VirtualControllerKind.Xbox360)!;
+            registry.Rename(slot.Id, "Still here");
+            Assert.True(registry.HasUnsavedChanges);
+            Assert.Equal("Still here", Assert.Single(registry.GetSlots()).Name);
+        }
+        finally { Directory.Delete(slotsFile); }
+
+        var snapshot = registry.GetSlots();
+        registry.RetrySave();
+        Assert.False(registry.HasUnsavedChanges);
+        Assert.Same(snapshot, registry.GetSlots());
+        Assert.Equal("Still here", Assert.Single(CreateRegistry().GetSlots()).Name);
+    }
+
+    [Fact]
     public void DamagedEntriesDoNotDiscardHealthySlotsOrDuplicateVotes()
     {
         File.WriteAllText(slotsFile, """

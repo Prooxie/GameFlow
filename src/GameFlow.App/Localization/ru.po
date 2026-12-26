@@ -3065,3 +3065,15 @@ msgstr "События"
 
 msgid "UiNoActivity"
 msgstr "Нет новых сообщений"
+
+msgid "UiUnsavedSlots"
+msgstr "Не удалось сохранить изменения слотов. Повторите попытку перед закрытием GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Ввод прерван. Элементы управления отпущены."
+
+msgid "UiReleaseFailed"
+msgstr "Не удалось подтвердить отпускание элементов управления."
+
+msgid "UiWriteFailed"
+msgstr "Не удалось отправить последнее состояние контроллера."

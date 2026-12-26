@@ -72,6 +72,24 @@ public sealed class SlotRegistry
     /// </summary>
     private readonly string filePath;
     private bool preserveOriginal;
+    private bool unsaved;
+
+    /// <summary>Edits are active in memory but the last write failed.</summary>
+    public bool HasUnsavedChanges
+    {
+        get { lock (gate) { return unsaved; } }
+    }
+
+    /// <summary>Retry the entire current list, including deletions, without changing any slot.</summary>
+    public void RetrySave()
+    {
+        lock (gate)
+        {
+            if (!unsaved) { return; }
+            SaveCurrentSlots();
+        }
+        Raise();
+    }
 
     public SlotRegistry(ILogger<SlotRegistry> logger, string? overridePath = null)
     {
@@ -422,7 +440,11 @@ public sealed class SlotRegistry
         // to run after a change with the lock held — republishing here means
         // a new mutation can never forget to refresh the snapshot.
         PublishSnapshotLocked();
+        SaveCurrentSlots();
+    }
 
+    private void SaveCurrentSlots()
+    {
         try
         {
             var json = JsonSerializer.Serialize(slots, ProfileJsonOptions.Default);
@@ -434,9 +456,11 @@ public sealed class SlotRegistry
                 logger.LogWarning("Original controller slots preserved in {Backup}.", backup);
             }
             AtomicFile.WriteAllText(filePath, json);
+            unsaved = false;
         }
         catch (Exception exception)
         {
+            unsaved = true;
             logger.LogError(exception, "Failed to save controller slots.");
         }
     }

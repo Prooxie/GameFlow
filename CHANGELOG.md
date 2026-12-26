@@ -5,6 +5,28 @@ The heading must match the Git tag exactly.
 Older releases retain their `v` prefix.
 The release workflow uses the matching section as its release notes.
 
+## 1.4.2
+
+GameFlow 1.4.2 corrects vertical stick direction on Windows and improves recovery when a controller stops reporting or reconnects.
+
+### Controller input and output
+
+- Both sticks now send the expected up and down directions through HIDMaestro. If you added a Y-axis inversion to compensate, check that rule after updating.
+- If an SDL controller stops sending fresh samples for 500 ms, GameFlow releases its input. Other active sources in a shared slot keep working.
+- A quick reconnect now reopens the controller when SDL assigns a new instance. Removing a failed virtual pad also releases its device filter so a matching wired controller can reappear.
+- The dashboard warns when a virtual controller rejects a frame or GameFlow cannot confirm that controls were released.
+
+### Slot changes
+
+- Changes made while virtual controllers are loading now take effect on the next rebuild, including disabling the last slot.
+- If saving fails, changes stay in memory. Use **Retry** in the header before closing GameFlow.
+
+### Verification and compatibility
+
+Automated tests cover the encoded Windows stick report, stalled input, reconnect handling, failed writes and save retries. Physical sleep and wake cycles and Bluetooth reconnection still need hardware verification. Unsigned macOS builds cannot create native virtual gamepads.
+
+[Full changes since 1.4.1](https://github.com/Prooxie/GameFlow/compare/1.4.1...1.4.2)
+
 ## 1.4.1
 
 GameFlow 1.4.1 fixes missing controller themes on first launch and extra Ctrl presses from AltGr on Windows. Shared play now shows the host address beside the invitation.

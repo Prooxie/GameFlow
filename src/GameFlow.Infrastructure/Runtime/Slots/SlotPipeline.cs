@@ -13,7 +13,8 @@ namespace GameFlow.Infrastructure.Runtime.Slots;
 /// </summary>
 public sealed class SlotPipeline : IAsyncDisposable
 {
-    private readonly ControllerMappingPipeline pipeline;
+    private ControllerMappingPipeline pipeline;
+    private bool hadStaleInput;
     private readonly IOutputSink outputSink;
 
     private readonly bool ownsOutputSink;
@@ -47,6 +48,21 @@ public sealed class SlotPipeline : IAsyncDisposable
     public string? PrimaryDeviceId => InputDeviceIds.Count > 0 ? InputDeviceIds[0] : null;
 
     public string OutputDisplayName => outputSink.DisplayName;
+
+    internal OutputWriteStatus LastWriteStatus => outputSink.LastWriteStatus;
+
+    internal void SetInputStalled(bool stalled)
+    {
+        if (stalled && !hadStaleInput)
+        {
+            // Release latched rules and scheduled pulses once, even when another
+            // source in the same slot continues providing live input.
+            var previous = pipeline;
+            pipeline = new ControllerMappingPipeline(previous.Profile);
+            previous.Dispose();
+        }
+        hadStaleInput = stalled;
+    }
 
     internal ValueTask<bool> TryNeutralizeAsync(Microsoft.Extensions.Logging.ILogger logger, CancellationToken cancellationToken) =>
         OutputSafety.TryNeutralizeAsync(outputSink, logger, cancellationToken);

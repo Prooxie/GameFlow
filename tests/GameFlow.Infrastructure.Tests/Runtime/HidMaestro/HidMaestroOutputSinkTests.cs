@@ -1,4 +1,6 @@
 using GameFlow.Core.Models;
+using GameFlow.Infrastructure.Localization;
+using GameFlow.Infrastructure.Runtime;
 using GameFlow.Infrastructure.Runtime.HidMaestro;
 using GameFlow.Infrastructure.Runtime.Templates;
 using Microsoft.Extensions.Logging;
@@ -296,6 +298,47 @@ public sealed class HidMaestroOutputSinkTests
         await WriteAsync(sink);
         Assert.Equal(2, backend.Requests.Count);
         Assert.Equal("HIDMaestro — Fake pad", sink.DisplayName);
+    }
+
+    [Fact]
+    public async Task NeutralWriteMustBeAcceptedBeforeReportingRelease()
+    {
+        var backend = CreateBackend();
+        var pad = new FakeHidMaestroPad();
+        backend.CreatePad = _ => pad;
+        await using var sink = CreateSink(backend, Template(VirtualControllerKind.Xbox360));
+        var token = TestContext.Current.CancellationToken;
+        await sink.WriteAsync(Frame with { LeftStick = new(0, 1) }, token);
+        pad.ThrowOnSubmit = true;
+        Assert.False(await OutputSafety.TryNeutralizeAsync(sink, NullLogger.Instance, token));
+        Assert.Equal(OutputWriteStatus.Failed, sink.LastWriteStatus);
+        pad.ThrowOnSubmit = false;
+        Assert.True(await OutputSafety.TryNeutralizeAsync(sink, NullLogger.Instance, token));
+        Assert.Equal(OutputWriteStatus.Accepted, sink.LastWriteStatus);
+    }
+
+    [Fact]
+    public async Task DetachmentReleasesCatalogClaimWithoutExposingLingeringVirtualPad()
+    {
+        var time = new AdjustableTime { WallTime = DateTimeOffset.UtcNow };
+        var catalog = new InputDeviceCatalog(Moq.Mock.Of<ILocalizationService>(),
+            new DeviceCategoryOverrideStore(NullLogger<DeviceCategoryOverrideStore>.Instance), time);
+        var backend = CreateBackend();
+        var pad = new FakeHidMaestroPad { ThrowOnSubmit = true };
+        backend.CreatePad = _ => pad;
+        await using var sink = new HidMaestroOutputSink(NullLogger<HidMaestroOutputSink>.Instance, backend, time, catalog);
+        sink.Configure(Template(VirtualControllerKind.Xbox360));
+        await WriteAsync(sink);
+        var lingering = new InputDeviceInfo("old", "Gamepad", VendorId: 0x045E, ProductId: 0x028E);
+        catalog.ReplaceDevices([lingering]);
+        Assert.Empty(catalog.Devices);
+        for (int i = 1; i < HidMaestroOutputSink.MaxConsecutiveSubmitFailures; i++) { await WriteAsync(sink); }
+        Assert.True(pad.Disposed);
+        time.Advance(TimeSpan.FromSeconds(15));
+        catalog.ReplaceDevices([lingering, lingering with { Id = "new" }]);
+        Assert.Equal("new", Assert.Single(catalog.Devices).Id);
+        Assert.False(await OutputSafety.TryNeutralizeAsync(sink, NullLogger.Instance, TestContext.Current.CancellationToken));
+        Assert.Equal(OutputWriteStatus.Unavailable, sink.LastWriteStatus);
     }
 
     [Fact]

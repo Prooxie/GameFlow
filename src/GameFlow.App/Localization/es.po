@@ -3065,3 +3065,15 @@ msgstr "Actividad"
 
 msgid "UiNoActivity"
 msgstr "No hay mensajes recientes"
+
+msgid "UiUnsavedSlots"
+msgstr "No se guardaron los cambios en las ranuras. Vuelve a intentarlo antes de cerrar GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Se interrumpió la entrada. Se soltaron los controles."
+
+msgid "UiReleaseFailed"
+msgstr "No se pudo confirmar que se soltaran los controles."
+
+msgid "UiWriteFailed"
+msgstr "No se pudo enviar el último estado del mando."

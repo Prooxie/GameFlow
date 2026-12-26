@@ -2,6 +2,7 @@ using System.ComponentModel;
 using GameFlow.App.Services;
 using GameFlow.Core.Enums;
 using GameFlow.Infrastructure.Runtime.Input;
+using GameFlow.Infrastructure.Runtime.Slots;
 using GameFlow.Infrastructure.Runtime.Web.Overlay;
 
 namespace GameFlow.App.ViewModels;
@@ -325,6 +326,9 @@ public sealed class DashboardControllerPanelViewModel : ViewModelBase, IDisposab
     {
         get
         {
+            if (outputStatus == SlotSnapshotStore.InputReleased) { return UiTextResources.Get("UiInputReleased"); }
+            if (outputStatus == SlotSnapshotStore.ReleaseFailed) { return UiTextResources.Get("UiReleaseFailed"); }
+            if (outputStatus == SlotSnapshotStore.WriteFailed) { return UiTextResources.Get("UiWriteFailed"); }
             if (outputStatus.StartsWith("native-unavailable:", StringComparison.Ordinal))
             {
                 return UiTextResources.Get("NativeOutputUnavailable");

@@ -17,6 +17,8 @@ public sealed class NativeGamepadOutputSink(
     private string failure = string.Empty;
     private DateTimeOffset retryAfter;
 
+    public OutputWriteStatus LastWriteStatus { get; private set; } = OutputWriteStatus.Unavailable;
+
     /// <inheritdoc />
     public string DisplayName => device is not null
         ? Translate("NativeOutputReady")
@@ -33,6 +35,7 @@ public sealed class NativeGamepadOutputSink(
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
+        LastWriteStatus = OutputWriteStatus.Unavailable;
         if (device is null && DateTimeOffset.UtcNow < retryAfter)
         {
             return ValueTask.CompletedTask;
@@ -53,10 +56,12 @@ public sealed class NativeGamepadOutputSink(
                 report.CopyTo(previousReport);
                 hasPreviousReport = true;
             }
+            LastWriteStatus = OutputWriteStatus.Accepted;
             return ValueTask.CompletedTask;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
+            LastWriteStatus = device is null ? OutputWriteStatus.Unavailable : OutputWriteStatus.Failed;
             failure = exception.Message;
             retryAfter = DateTimeOffset.UtcNow.AddSeconds(5);
             ReleaseDevice();

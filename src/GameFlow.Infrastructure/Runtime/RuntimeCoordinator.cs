@@ -79,7 +79,6 @@ public sealed class RuntimeCoordinator(
     private IOutputSink? currentOutputSink;
     private Slots.SlotRuntime? slotRuntime;
     private ProfileDocument? slotRuntimeProfile;
-    private volatile bool slotsDirty;
 
     // Debounce: coalesces rapid-fire dirty signals (e.g. a slot property
     // that fires SlotsChanged on every keystroke, or several edits made
@@ -119,8 +118,6 @@ public sealed class RuntimeCoordinator(
 
         using var highResolutionTimerLease = new WindowsHighResolutionTimerLease(logger);
 
-        slotRegistry.SlotsChanged += OnSlotsChanged;
-
         // Declared here (not with `var` inside the try below) specifically
         // so `finally` can reach it to dispose the final pipeline instance
         // at shutdown — it previously couldn't, which was a genuine
@@ -151,6 +148,7 @@ public sealed class RuntimeCoordinator(
             // at Warning, but throttle the secondary "still failing" line so
             // a stuck pad can't flood the file sink.
             var consecutiveTickFailures = 0;
+            var primaryStalled = false;
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -203,6 +201,12 @@ public sealed class RuntimeCoordinator(
                         var inputSource = currentInputSource ?? throw new InvalidOperationException("Input source is not initialized.");
                         var outputSink = currentOutputSink ?? throw new InvalidOperationException("Output sink is not initialized.");
                         var physical = await inputSource.ReadAsync(stoppingToken);
+                        if (physical.IsStale && !primaryStalled)
+                        {
+                            pipeline.Dispose();
+                            pipeline = new ControllerMappingPipeline(activeProfile);
+                        }
+                        primaryStalled = physical.IsStale;
                         var result = pipeline.Process(physical, now);
                         mouseOutputWriter.MoveRelative(result.MouseDeltaX, result.MouseDeltaY);
 
@@ -340,7 +344,6 @@ public sealed class RuntimeCoordinator(
         }
         finally
         {
-            slotRegistry.SlotsChanged -= OnSlotsChanged;
             if (slotRuntime is not null)
             {
                 await slotRuntime.DisposeAsync();
@@ -552,6 +555,7 @@ public sealed class RuntimeCoordinator(
             logger);
 
         var hasEnabledSlots = slotRuntime.HasEnabledSlots;
+        var slotsDirty = slotRuntime.NeedsRebuild;
         var profileSwitched = !ReferenceEquals(slotRuntimeProfile, activeProfile);
         var debounceElapsed = now - lastSlotRebuildAt >= SlotRebuildDebounce;
 
@@ -559,8 +563,15 @@ public sealed class RuntimeCoordinator(
         {
             await slotRuntime.RebuildAsync(activeProfile, activeProfile.OutputProvider);
             slotRuntimeProfile = activeProfile;
-            slotsDirty = false;
             lastSlotRebuildAt = now;
+            if (slotRuntime.NeedsRebuild)
+            {
+                // An edit landed while profiles or devices were loading. Never
+                // send a frame using assignments that are already obsolete.
+                lastSlotRebuildAt = DateTimeOffset.MinValue;
+                return true;
+            }
+            hasEnabledSlots = slotRuntime.HasEnabledSlots;
         }
         else if (slotsDirty)
         {
@@ -724,8 +735,6 @@ public sealed class RuntimeCoordinator(
             }
         }
     }
-
-    private void OnSlotsChanged(object? sender, EventArgs e) => slotsDirty = true;
 
     private static TimeSpan GetPollingInterval(int pollingRateHz)
     {

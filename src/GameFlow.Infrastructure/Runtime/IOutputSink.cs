@@ -2,6 +2,9 @@ using GameFlow.Core.Models;
 
 namespace GameFlow.Infrastructure.Runtime;
 
+/// <summary>Outcome of the last completed write on the serial runtime loop.</summary>
+public enum OutputWriteStatus { Accepted, Unavailable, Failed }
+
 /// <summary>
 /// Contract for any sink the runtime can write virtual controller snapshots to.
 /// </summary>
@@ -9,6 +12,9 @@ public interface IOutputSink : IAsyncDisposable
 {
     /// <summary>Human-readable name (used in diagnostics and the dashboard).</summary>
     string DisplayName { get; }
+
+    /// <summary>Sinks that handle failures internally must report the outcome here.</summary>
+    OutputWriteStatus LastWriteStatus => OutputWriteStatus.Accepted;
 
     /// <summary>
     /// (Vendor id, Product id) of the virtual device this sink advertises to the

@@ -160,7 +160,14 @@
             trimmed, full text in the tooltip. A fixed single line keeps the
             header from changing height as messages come and go.
         -->
-        <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12"
+        <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="8"
+              IsVisible="{Binding SlotsPanel.HasUnsavedSlots}">
+          <TextBlock Text="{DynamicResource Ui.UiUnsavedSlots}" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource AppWarning}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Name="RetrySlotSave" Content="{DynamicResource Ui.PhoneRetry}"
+                  Command="{Binding SlotsPanel.RetrySlotSaveCommand}" Padding="10,4" />
+        </Grid>
+        <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" IsVisible="{Binding !SlotsPanel.HasUnsavedSlots}"
                    ToolTip.Tip="{Binding StatusText}"
                    Foreground="{DynamicResource AppForegroundDim}"
                    HorizontalAlignment="Right" VerticalAlignment="Center"

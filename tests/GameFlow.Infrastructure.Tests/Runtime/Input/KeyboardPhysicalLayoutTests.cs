@@ -1,5 +1,5 @@
-using GameFlow.Infrastructure.Runtime.Input;
 using GameFlow.Core.Enums;
+using GameFlow.Infrastructure.Runtime.Input;
 using Xunit;
 
 namespace GameFlow.Infrastructure.Tests.Runtime.Input;

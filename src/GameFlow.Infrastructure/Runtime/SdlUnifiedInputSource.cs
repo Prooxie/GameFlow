@@ -59,6 +59,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
     private readonly GameFlow.Infrastructure.Runtime.Effects.ControllerEffectMailbox? effectMailbox;
     private IntPtr rawInspectionHandle = IntPtr.Zero;
     private string? rawInspectionHandleId;
+    private uint rawInspectionInstance;
 
     // Stabilizes device display names: SDL can hand back a slightly
     // different name for the same device on successive polls, which would
@@ -88,11 +89,8 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
     private System.Threading.Timer? stallWatchdog;
     private DateTime nextCatalogRefreshUtc = DateTime.MinValue;
     private DateTime nextPowerRefreshUtc = DateTime.MinValue;
-    private readonly object primaryGate = new();
-    private ControllerSnapshot latestPrimary = ControllerSnapshot.Empty("SDL3 unified input");
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ControllerSnapshot> slotSnapshotsById =
-        new(StringComparer.OrdinalIgnoreCase);
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> requestedSlotDeviceIds =
+    private readonly SdlSampleBuffer primarySample = new(TimeProvider.System);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SdlSampleBuffer> slotSamples =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> openRetryNotBefore = new(StringComparer.OrdinalIgnoreCase);
 
@@ -230,10 +228,8 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
     /// <summary>
     /// The only thread that talks to SDL after construction. Pumps events,
     /// refreshes the catalog, reads the primary device and every requested
-    /// slot device, and publishes snapshots for the lock-free facades. If a
-    /// device call blocks (Bluetooth open handshake), only this thread
-    /// stalls — the UI and runtime keep running on published snapshots and
-    /// the watchdog makes the stall visible in the log.
+    /// slot device. If a device call blocks, published samples expire
+    /// independently of the watchdog and the worker's heartbeat.
     /// </summary>
     private void WorkerLoop()
     {
@@ -242,10 +238,9 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
 
         while (!stopRequested && !disposed)
         {
-            var started = DateTime.UtcNow;
+            var started = TimeProvider.System.GetTimestamp();
             try
             {
-                ControllerSnapshot primary;
                 lock (syncRoot)
                 {
                     if (disposed)
@@ -269,16 +264,16 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
                     }
 
                     currentOperation = "read primary";
-                    primary = ReadSnapshotCore();
+                    primarySample.Publish(ReadSnapshotCore(), started);
                     PollRawInspection();
 
-                    foreach (var deviceId in requestedSlotDeviceIds.Keys)
+                    foreach (var (deviceId, buffer) in slotSamples)
                     {
                         currentOperation = "read " + deviceId;
                         var snapshot = WorkerReadSlotDevice(deviceId);
                         if (snapshot is not null)
                         {
-                            slotSnapshotsById[deviceId] = snapshot;
+                            buffer.Publish(snapshot, started);
                         }
                     }
 
@@ -286,11 +281,6 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
                     ApplyPendingEffects();
 
                     currentOperation = "idle";
-                }
-
-                lock (primaryGate)
-                {
-                    latestPrimary = primary;
                 }
             }
             catch (ObjectDisposedException)
@@ -322,10 +312,9 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
             // to do is the difference between a responsive system and a
             // pegged one.
             interval = PollingInterval(TargetPollingHz);
-            var deadline = started + interval;
             while (true)
             {
-                var left = deadline - DateTime.UtcNow;
+                var left = interval - TimeProvider.System.GetElapsedTime(started);
                 if (left <= TimeSpan.Zero)
                 {
                     break;
@@ -370,7 +359,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
 
-        // Lock-free facade: never touches SDL (see ReadDevice for rationale).
+        // Never take the SDL worker's lock.
         var devices = inputDeviceCatalog.Devices;
         if (devices.Count > 0)
         {
@@ -385,10 +374,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
             }
         }
 
-        lock (primaryGate)
-        {
-            return ValueTask.FromResult(latestPrimary);
-        }
+        return ValueTask.FromResult(primarySample.Read() ?? ControllerSnapshot.Empty("SDL3 unified input"));
     }
 
     // ── Slot mode (IMultiDeviceInputSource) ──
@@ -427,7 +413,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
             return webControllerHub.GetSnapshot(webPadIndex);
         }
 
-        // Lock-free by design: keyboards/mice are synthesized from Raw Input
+        // Independent of the SDL lock: keyboards/mice are synthesized from Raw Input
         // (no SDL), everything else is served from the snapshot the SDL
         // worker last published. Callers can NEVER block behind a device
         // open — the freeze this replaces was SDL_OpenGamepad wedging in a
@@ -439,10 +425,8 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
             return synthesized;
         }
 
-        _ = requestedSlotDeviceIds.TryAdd(deviceId, 0);
-        return slotSnapshotsById.TryGetValue(deviceId, out var published)
-            ? published
-            : ControllerSnapshot.Empty(info?.DisplayName ?? deviceId) with { Timestamp = DateTimeOffset.UtcNow };
+        var buffer = slotSamples.GetOrAdd(deviceId, static _ => new SdlSampleBuffer(TimeProvider.System));
+        return buffer.Read() ?? ControllerSnapshot.Empty(info?.DisplayName ?? deviceId);
     }
 
     /// <summary>
@@ -548,7 +532,11 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
     {
         if (slotHandles.TryGetValue(deviceId, out var cached))
         {
-            return cached;
+            if (!InstanceChanged(liveInstanceIdByStableId, deviceId, cached.InstanceId))
+            {
+                return cached;
+            }
+            CloseSlotHandle(deviceId);
         }
 
         if (!TryParseDeviceId(deviceId, out var kind, out var instanceId))
@@ -809,26 +797,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
         // not owned by any slot, so nothing else would ever release them.
         foreach (var id in telemetryHandles.Keys.ToList())
         {
-            if (!telemetryHandles.Remove(id, out var device))
-            {
-                continue;
-            }
-
-            try
-            {
-                if (device.Kind == DeviceKind.Gamepad)
-                {
-                    SdlInterop.CloseGamepad(device.Handle);
-                }
-                else
-                {
-                    SdlInterop.CloseJoystick(device.Handle);
-                }
-            }
-            catch (Exception exception)
-            {
-                logger.LogDebug(exception, "Error closing telemetry handle {DeviceId} on shutdown.", id);
-            }
+            CloseTelemetryHandle(id);
         }
     }
 
@@ -1048,9 +1017,15 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
         return devices[0];
     }
 
+    // Missing during one scan is inconclusive. A different live instance
+    // under the same saved identity proves that the old handle is obsolete.
+    internal static bool InstanceChanged(IReadOnlyDictionary<string, uint> live, string id, uint opened) =>
+        live.TryGetValue(id, out var current) && current != opened;
+
     private bool EnsureDeviceOpened(InputDeviceInfo device)
     {
-        if (openedDevice is not null && string.Equals(openedDevice.DeviceId, device.Id, StringComparison.OrdinalIgnoreCase))
+        if (openedDevice is not null && string.Equals(openedDevice.DeviceId, device.Id, StringComparison.OrdinalIgnoreCase)
+            && !InstanceChanged(liveInstanceIdByStableId, device.Id, openedDevice.InstanceId))
         {
             return true;
         }
@@ -1741,6 +1716,11 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
         foreach (var (id, instanceId) in liveMap)
         {
             liveInstanceIdByStableId[id] = instanceId;
+            if (telemetryHandles.TryGetValue(id, out var telemetry) && telemetry.InstanceId != instanceId)
+            {
+                CloseTelemetryHandle(id);
+                nextPowerRefreshUtc = DateTime.MinValue;
+            }
         }
 
         // Drop cached names for devices that are no longer present, so a
@@ -2130,26 +2110,22 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
                 continue;
             }
 
-            if (telemetryHandles.Remove(id, out var stale))
-            {
-                try
-                {
-                    if (stale.Kind == DeviceKind.Gamepad)
-                    {
-                        SdlInterop.CloseGamepad(stale.Handle);
-                    }
-                    else
-                    {
-                        SdlInterop.CloseJoystick(stale.Handle);
-                    }
-                }
-                catch (Exception exception)
-                {
-                    logger.LogDebug(exception, "Error closing telemetry handle {DeviceId}.", id);
-                }
+            CloseTelemetryHandle(id);
+        }
+    }
 
-                _ = powerByDeviceId.Remove(id);
-            }
+    private void CloseTelemetryHandle(string id)
+    {
+        if (!telemetryHandles.Remove(id, out var stale)) { return; }
+        powerByDeviceId.Remove(id);
+        try
+        {
+            if (stale.Kind == DeviceKind.Gamepad) { SdlInterop.CloseGamepad(stale.Handle); }
+            else { SdlInterop.CloseJoystick(stale.Handle); }
+        }
+        catch (Exception exception)
+        {
+            logger.LogDebug(exception, "Error closing telemetry handle {DeviceId}.", id);
         }
     }
 
@@ -2275,7 +2251,8 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
             // A device the runtime isn't holding — open our own joystick
             // handle, reopening when the target changes. Guarded: a bad
             // handle or a device that vanished mid-open must not crash.
-            if (!string.Equals(rawInspectionHandleId, targetId, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(rawInspectionHandleId, targetId, StringComparison.OrdinalIgnoreCase)
+                || InstanceChanged(liveInstanceIdByStableId, targetId, rawInspectionInstance))
             {
                 CloseRawInspectionHandle();
 
@@ -2296,6 +2273,7 @@ public sealed class SdlUnifiedInputSource : IInputSource, IPollRateAware, GameFl
                 }
 
                 rawInspectionHandleId = targetId;
+                rawInspectionInstance = instanceId;
 
                 if (rawInspectionHandle == IntPtr.Zero)
                 {

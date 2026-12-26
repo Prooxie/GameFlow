@@ -10,7 +10,7 @@ internal static class OutputSafety
         try
         {
             await sink.WriteAsync(ControllerSnapshot.Empty("Input unavailable"), cancellationToken);
-            return true;
+            return sink.LastWriteStatus == OutputWriteStatus.Accepted;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception exception)

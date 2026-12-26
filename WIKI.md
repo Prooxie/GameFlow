@@ -2,6 +2,12 @@
 
 Deep reference for every system in GameFlow. For install/quick-start, see [README.md](README.md).
 
+## Controller recovery
+
+GameFlow treats a local SDL input as stalled after 500 ms without a fresh sample. A steady hold is valid while samples keep coming. When input stalls, GameFlow clears the affected slot’s latched rules and scheduled pulses. Other live inputs can still drive that slot. Check the dashboard warning if output cannot be confirmed.
+
+If a slot change fails to save, choose **Retry** in the header before closing. The retry saves the whole current list, including deletions.
+
 ## Shared play
 
 Follow the [host and guest instructions](README.md#share-a-controller-or-play-remotely). Each virtual slot remembers its mode. Connections and codes are session-only. Host up to 16 connections per port. To revoke access, disconnect the host and issue a new invite.

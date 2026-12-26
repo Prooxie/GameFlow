@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using GameFlow.Core.Models;
 using GameFlow.Infrastructure.Runtime.HidMaestro;
 using GameFlow.Infrastructure.Runtime.Templates;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,6 +19,33 @@ public sealed class HidMaestroCatalogTests
 
     private static HidMaestroCatalogProfile Profile(string id) =>
         Assert.Single(Session.Value.Catalog, p => p.Id == id);
+
+    [WindowsFact]
+    public void Xbox360HidReport_PreservesStickDirectionsAcrossNeutralFrames()
+    {
+        var profile = Session.Value.GetProfile("xbox-360-wired")!;
+        var writer = new HidMaestroStateWriter(profile);
+        var builder = HIDMaestro.Internal.HidReportBuilder.Parse(profile.GetDescriptorBytes()!, profile.AxisMap);
+        var state = new HIDMaestro.HMGamepadState();
+
+        void Check(float leftY, float rightY, ushort expectedLeft, ushort expectedRight)
+        {
+            writer.Fill(ref state, ControllerSnapshot.Empty("pad") with
+            {
+                LeftStick = new StickVector(0, leftY),
+                RightStick = new StickVector(0, rightY),
+            });
+            var report = builder.BuildReport(state.Axes);
+
+            // The wired 360 descriptor starts with four unsigned 16-bit axes X, Y, Rx, Ry.
+            Assert.Equal(expectedLeft, BinaryPrimitives.ReadUInt16LittleEndian(report.AsSpan(2)));
+            Assert.Equal(expectedRight, BinaryPrimitives.ReadUInt16LittleEndian(report.AsSpan(6)));
+        }
+
+        Check(1f, -1f, 0, ushort.MaxValue);
+        Check(0f, 0f, 32768, 32768);
+        Check(-1f, 1f, ushort.MaxValue, 0);
+    }
 
     [WindowsFact]
     public void EveryKindDefault_IsADeployableCatalogProfile()

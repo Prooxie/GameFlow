@@ -3065,3 +3065,15 @@ msgstr "Activity"
 
 msgid "UiNoActivity"
 msgstr "No recent messages"
+
+msgid "UiUnsavedSlots"
+msgstr "Slot changes couldn’t be saved. Retry before closing GameFlow."
+
+msgid "UiInputReleased"
+msgstr "Input stopped. Controls released."
+
+msgid "UiReleaseFailed"
+msgstr "Couldn’t confirm that controls were released."
+
+msgid "UiWriteFailed"
+msgstr "Couldn’t send the latest controller state."

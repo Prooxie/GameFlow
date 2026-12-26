@@ -3065,3 +3065,15 @@ msgstr "Aktivita"
 
 msgid "UiNoActivity"
 msgstr "Žádné nedávné zprávy"
+
+msgid "UiUnsavedSlots"
+msgstr "Změny slotů se nepodařilo uložit. Před ukončením GameFlow to zkuste znovu."
+
+msgid "UiInputReleased"
+msgstr "Vstup se zastavil. Ovládací prvky byly uvolněny."
+
+msgid "UiReleaseFailed"
+msgstr "Uvolnění ovládacích prvků se nepodařilo potvrdit."
+
+msgid "UiWriteFailed"
+msgstr "Aktuální stav ovladače se nepodařilo odeslat."

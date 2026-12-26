@@ -29,6 +29,11 @@ public sealed class SlotRuntime : IAsyncDisposable
     private readonly ILogger logger;
 
     private readonly List<SlotPipeline> pipelines = [];
+    private IReadOnlyList<ControllerSlot>? builtSlots;
+
+    // The registry publishes a new immutable snapshot on every edit. Only mark
+    // the snapshot actually used by a completed rebuild as applied.
+    internal bool NeedsRebuild => !ReferenceEquals(builtSlots, registry.GetSlots());
     private readonly Dictionary<string, int> slotFailureCounts = new(StringComparer.Ordinal);
 
     /// <summary>Reused buffer for <see cref="GetActiveOutputSignatures"/>, which runs on the tick path.</summary>
@@ -236,6 +241,7 @@ public sealed class SlotRuntime : IAsyncDisposable
             "Slot runtime built {Count} slot pipeline(s) in {ElapsedMs} ms.",
             pipelines.Count, rebuildSw.ElapsedMilliseconds);
         snapshotStore.Retain(pipelines.Select(p => p.SlotId));
+        builtSlots = currentSlots;
     }
 
     /// <summary>
@@ -395,6 +401,7 @@ public sealed class SlotRuntime : IAsyncDisposable
                 var deviceIds = pipeline.InputDeviceIds;
                 registry.Links.TryGetValue(pipeline.SlotId, out var link);
                 ControllerSnapshot snapshot;
+                ControllerSnapshot? staleInput = null;
                 if (pipeline.Template.DemoPreview)
                 {
                     // Demo preview: the slot runs on the built-in demo
@@ -418,7 +425,8 @@ public sealed class SlotRuntime : IAsyncDisposable
                 }
                 else if (deviceIds.Count == 1 && link is null)
                 {
-                    snapshot = ApplyDeviceSettings(pipeline.SlotId, deviceIds[0], input.ReadDevice(deviceIds[0]));
+                    var pad = input.ReadDevice(deviceIds[0]);
+                    snapshot = pad.IsStale ? pad : ApplyDeviceSettings(pipeline.SlotId, deviceIds[0], pad);
                 }
                 else
                 {
@@ -433,23 +441,42 @@ public sealed class SlotRuntime : IAsyncDisposable
                         // point of per-device settings is that they can be.
                         var id = deviceIds[i];
                         var pad = input.ReadDevice(id);
+                        if (pad.IsStale)
+                        {
+                            staleInput = pad;
+                            continue;
+                        }
                         if ((pipeline.Sharing == SharingMode.Anarchy && link is null) || input.IsConnected(id))
                             snaps.Add(ApplyDeviceSettings(pipeline.SlotId, id, pad));
                     }
                     if (link is { Invite.Length: > 0 }) link.AppendGuests(snaps);
-                    snapshot = pipeline.Vote.Resolve(snaps, pipeline.Sharing) with { Timestamp = now };
+                    snapshot = snaps.Count == 0 && staleInput is not null
+                        ? staleInput
+                        : pipeline.Vote.Resolve(snaps, pipeline.Sharing) with { Timestamp = now };
                     if (link is { Invite.Length: 0 }) link.Publish(snaps.Count > 0 ? snapshot : null);
                     snaps.Clear();
                 }
 
                 if (pipeline.Template.DemoPreview) link?.Publish(null);
+                pipeline.SetInputStalled(snapshot.IsStale || staleInput is not null);
                 var result = await pipeline.ProcessAsync(snapshot, now, cancellationToken);
                 mouseOutputWriter.MoveRelative(result.MouseDeltaX, result.MouseDeltaY);
+                var status = pipeline.OutputDisplayName;
+                if (pipeline.LastWriteStatus == OutputWriteStatus.Failed
+                    || (snapshot.IsStale && pipeline.LastWriteStatus != OutputWriteStatus.Accepted))
+                {
+                    status = snapshot.IsStale ? SlotSnapshotStore.ReleaseFailed : SlotSnapshotStore.WriteFailed;
+                    result = result with { VirtualSnapshot = snapshotStore.Get(pipeline.SlotId).Virtual };
+                }
+                else if (snapshot.IsStale)
+                {
+                    status = SlotSnapshotStore.InputReleased;
+                }
                 snapshotStore.Update(pipeline.SlotId, snapshot, result.VirtualSnapshot);
-                snapshotStore.SetOutputStatus(pipeline.SlotId, pipeline.OutputDisplayName);
+                snapshotStore.SetOutputStatus(pipeline.SlotId, status);
                 // Lightbar removed: no per-tick SDL LED write to the physical
                 // device (it could block the runtime loop on Bluetooth pads).
-                first ??= ("Slot input", pipeline.OutputDisplayName, result);
+                first ??= ("Slot input", status, result);
 
                 if (slotFailureCounts.TryGetValue(pipeline.SlotId, out var fails) && fails > 0)
                 {
@@ -490,8 +517,8 @@ public sealed class SlotRuntime : IAsyncDisposable
             snapshotStore.Update(pipeline.SlotId, empty, empty);
         }
         snapshotStore.SetOutputStatus(pipeline.SlotId, released
-            ? "Input/output error — controls released. Check the log."
-            : "Output error — controls could not be released. Disconnect the virtual controller and check the log.");
+            ? SlotSnapshotStore.InputReleased
+            : SlotSnapshotStore.ReleaseFailed);
     }
 
     /// <summary>

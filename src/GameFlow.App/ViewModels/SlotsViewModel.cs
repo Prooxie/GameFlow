@@ -268,6 +268,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
         StopLinkCommand = new RelayCommand(StopLink);
         DuplicateSlotCommand = new RelayCommand(DuplicateSlot, () => SelectedSlot is not null && registry.CanCreate);
         SaveSlotCommand = new RelayCommand(SaveSlot, () => SelectedSlot is not null);
+        RetrySlotSaveCommand = new RelayCommand(registry.RetrySave);
         DeleteSlotCommand = new RelayCommand(DeleteSlot, () => SelectedSlot is not null);
         AssignDeviceCommand = new RelayCommand<string>(AssignDevice);
         UnassignDeviceCommand = new RelayCommand<string>(UnassignDevice);
@@ -353,6 +354,8 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     public ICommand CreateSlotCommand { get; }
     public ICommand DuplicateSlotCommand { get; }
     public ICommand SaveSlotCommand { get; }
+    public ICommand RetrySlotSaveCommand { get; }
+    public bool HasUnsavedSlots => registry.HasUnsavedChanges;
     public ICommand DeleteSlotCommand { get; }
     public ICommand AssignDeviceCommand { get; }
     public ICommand UnassignDeviceCommand { get; }
@@ -640,14 +643,8 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Every field in this editor already persists the instant it changes
-    /// (SlotName's setter calls registry.Rename directly, template edits
-    /// commit through the same registry, etc.) — there's no pending,
-    /// unsaved state to flush. This exists anyway as an explicit,
-    /// deliberate confirmation: it re-persists the slot's current values,
-    /// which is always safe (idempotent) and gives a concrete moment the
-    /// user can point to as "I saved this," rather than trusting silent
-    /// auto-save alone.
+    /// Re-save the selected slot. The header also offers retry when saving
+    /// fails after the last slot was deleted.
     /// </summary>
     private void SaveSlot()
     {
@@ -794,6 +791,7 @@ public sealed class SlotsViewModel : ViewModelBase, IDisposable
 
     private void Rebuild()
     {
+        OnPropertyChanged(nameof(HasUnsavedSlots));
         var target = registry.GetSlots();
 
         // Remove rows whose slot vanished.
